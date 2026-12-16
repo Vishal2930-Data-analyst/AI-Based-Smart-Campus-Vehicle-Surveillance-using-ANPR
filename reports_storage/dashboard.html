@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard - Vehicle Entry System</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:"Poppins",sans-serif; background:#f5f7fb; overflow-x:hidden; }
+    .sidebar { width:230px; min-height:100vh; background:#0d1b3e; position:fixed; top:0; left:0; display:flex; flex-direction:column; z-index:100; }
+    .sb-brand { padding:20px 20px 16px; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; gap:12px; }
+    .sb-brand-icon { width:44px; height:44px; background:rgba(255,255,255,0.1); border-radius:12px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .sb-brand-icon svg { width:26px; height:26px; }
+    .sb-brand-text h6 { color:#fff; font-size:13px; font-weight:700; margin:0 0 2px; line-height:1.2; }
+    .sb-brand-text span { color:rgba(255,255,255,0.5); font-size:10.5px; }
+    .sb-nav { padding:16px 12px; flex:1; }
+    .sb-nav a { display:flex; align-items:center; gap:12px; padding:11px 14px; border-radius:10px; color:rgba(255,255,255,0.65); font-size:13.5px; font-weight:500; text-decoration:none; margin-bottom:2px; transition:all 0.2s; }
+    .sb-nav a:hover { background:rgba(255,255,255,0.08); color:#fff; }
+    .sb-nav a.active { background:#2563eb; color:#fff; font-weight:600; }
+    .sb-nav a i { font-size:17px; width:20px; text-align:center; }
+    .sb-notif-count { background:#ef4444; color:#fff; font-size:10px; font-weight:700; border-radius:20px; padding:1px 6px; margin-left:auto; }
+    .sb-footer { padding:20px; border-top:1px solid rgba(255,255,255,0.08); text-align:center; }
+    .sb-footer-icon { width:56px; height:56px; margin:0 auto 10px; background:rgba(255,255,255,0.08); border-radius:50%; display:flex; align-items:center; justify-content:center; }
+    .sb-footer-icon svg { width:32px; height:32px; }
+    .sb-footer h6 { color:#fff; font-size:13px; font-weight:700; margin-bottom:2px; }
+    .sb-footer span { color:rgba(255,255,255,0.5); font-size:11px; }
+    .main-content { margin-left:230px; min-height:100vh; display:flex; flex-direction:column; }
+
+    /* TOPBAR */
+    .topbar { background:#fff; border-bottom:1px solid #e9ecef; padding:0 28px; height:68px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:99; }
+    .topbar-left { display:flex; align-items:center; gap:16px; }
+    .hamburger { background:none; border:none; cursor:pointer; font-size:20px; color:#6b7280; padding:0; }
+    .topbar-title h5 { font-size:17px; font-weight:700; color:#111827; margin:0 0 2px; }
+    .topbar-title span { font-size:12px; color:#9ca3af; }
+    .topbar-right { display:flex; align-items:center; gap:14px; }
+    .topbar-date,.topbar-time { display:flex; align-items:center; gap:6px; font-size:13px; color:#374151; font-weight:500; }
+    .topbar-date i,.topbar-time i { color:#6b7280; font-size:15px; }
+
+    /* NOTIFICATION DROPDOWN */
+    .notif-dropdown-wrap { position:relative; }
+    .notif-btn { position:relative; background:none; border:none; cursor:pointer; font-size:20px; color:#6b7280; padding:4px; display:flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:10px; transition:background 0.2s; }
+    .notif-btn:hover { background:#f3f4f6; }
+    .notif-badge { position:absolute; top:-2px; right:-2px; min-width:18px; height:18px; border-radius:50%; background:#ef4444; color:#fff; font-size:10px; font-weight:700; display:none; align-items:center; justify-content:center; border:2px solid #fff; padding:0 3px; }
+    .notif-dropdown { display:none; position:absolute; top:calc(100% + 10px); right:0; width:360px; background:#fff; border-radius:16px; box-shadow:0 8px 32px rgba(0,0,0,0.15); z-index:9999; border:1px solid #e9ecef; overflow:hidden; }
+    .notif-dropdown.open { display:block; animation:fadeDown 0.2s ease; }
+    @keyframes fadeDown { from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:translateY(0);} }
+    .nd-header { padding:14px 18px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #f3f4f6; }
+    .nd-header h6 { font-size:14px; font-weight:700; color:#111827; margin:0; }
+    .nd-mark-all { font-size:12px; color:#2563eb; font-weight:600; border:none; background:none; cursor:pointer; padding:0; }
+    .nd-mark-all:hover { text-decoration:underline; }
+    .nd-item { display:flex; align-items:flex-start; gap:12px; padding:12px 18px; border-bottom:1px solid #f9fafb; cursor:pointer; transition:background 0.15s; }
+    .nd-item:hover { background:#f8faff; }
+    .nd-item.unread { background:#f0f6ff; }
+    .nd-item:last-child { border-bottom:none; }
+    .nd-icon { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; }
+    .nd-icon.entry   { background:#dbeafe; color:#2563eb; }
+    .nd-icon.exit    { background:#f0fdf4; color:#16a34a; }
+    .nd-icon.alert   { background:#fef2f2; color:#ef4444; }
+    .nd-icon.visitor { background:#fdf4ff; color:#9333ea; }
+    .nd-icon.info    { background:#fff7ed; color:#f97316; }
+    .nd-icon.default { background:#f3f4f6; color:#6b7280; }
+    .nd-content { flex:1; min-width:0; }
+    .nd-title { font-size:13px; font-weight:700; color:#111827; margin-bottom:2px; }
+    .nd-msg   { font-size:12px; color:#6b7280; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .nd-time  { font-size:11px; color:#9ca3af; margin-top:3px; }
+    .nd-dot   { width:8px; height:8px; border-radius:50%; background:#2563eb; flex-shrink:0; margin-top:5px; }
+    .nd-footer { padding:12px 18px; text-align:center; border-top:1px solid #f3f4f6; }
+    .nd-footer a { font-size:13px; font-weight:600; color:#2563eb; text-decoration:none; }
+    .nd-footer a:hover { text-decoration:underline; }
+    .nd-empty { padding:24px 18px; text-align:center; color:#9ca3af; font-size:13px; }
+
+    /* ADMIN DROPDOWN */
+    .admin-dropdown-wrap { position:relative; }
+    .admin-btn { display:flex; align-items:center; gap:8px; background:none; border:none; cursor:pointer; font-size:13.5px; font-weight:600; color:#374151; padding:6px 10px; border-radius:10px; transition:background 0.2s; }
+    .admin-btn:hover { background:#f3f4f6; }
+    .admin-avatar { width:36px; height:36px; border-radius:50%; background:#e5e7eb; display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0; }
+    .admin-avatar img { width:100%; height:100%; object-fit:cover; }
+    .admin-dropdown { display:none; position:absolute; top:calc(100% + 10px); right:0; width:230px; background:#fff; border-radius:14px; box-shadow:0 8px 32px rgba(0,0,0,0.15); z-index:9999; border:1px solid #e9ecef; overflow:hidden; }
+    .admin-dropdown.open { display:block; animation:fadeDown 0.2s ease; }
+    .ad-user-info { padding:16px 16px 12px; border-bottom:1px solid #f3f4f6; }
+    .ad-user-name  { font-size:13.5px; font-weight:700; color:#111827; margin-bottom:2px; }
+    .ad-user-email { font-size:12px; color:#6b7280; word-break:break-all; }
+    .ad-user-role  { display:inline-block; margin-top:6px; font-size:11px; font-weight:600; padding:2px 10px; border-radius:20px; background:#eff6ff; color:#2563eb; }
+    .ad-menu-item { display:flex; align-items:center; gap:10px; padding:11px 16px; font-size:13.5px; color:#374151; font-weight:500; cursor:pointer; transition:background 0.15s; border:none; background:none; width:100%; text-align:left; text-decoration:none; }
+    .ad-menu-item:hover { background:#f9fafb; color:#111827; }
+    .ad-menu-item i { font-size:16px; color:#6b7280; width:18px; text-align:center; }
+    .ad-divider { border:none; border-top:1px solid #f3f4f6; margin:4px 0; }
+    .ad-logout { color:#ef4444 !important; }
+    .ad-logout i { color:#ef4444 !important; }
+    .ad-logout:hover { background:#fef2f2 !important; }
+
+    /* PAGE BODY */
+    .page-body { padding:24px 28px; flex:1; }
+
+    /* STAT CARDS */
+    .stat-card { background:#fff; border-radius:16px; padding:20px 22px; display:flex; align-items:center; gap:16px; box-shadow:0 1px 8px rgba(0,0,0,0.06); height:100%; }
+    .stat-icon { width:54px; height:54px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:24px; color:#fff; flex-shrink:0; }
+    .stat-icon.blue   { background:#3b82f6; }
+    .stat-icon.green  { background:#22c55e; }
+    .stat-icon.orange { background:#f97316; }
+    .stat-icon.indigo { background:#6366f1; }
+    .stat-info { flex:1; min-width:0; }
+    .stat-label  { font-size:12px; color:#6b7280; font-weight:500; margin-bottom:2px; }
+    .stat-number { font-size:28px; font-weight:800; color:#111827; line-height:1.1; }
+    .stat-sub    { font-size:11.5px; margin-top:4px; }
+    .live        { color:#22c55e; font-weight:600; }
+    .dot-live    { display:inline-block; width:7px; height:7px; border-radius:50%; background:#22c55e; margin-right:4px; }
+    .dot-today   { display:inline-block; width:7px; height:7px; border-radius:50%; background:#6366f1; margin-right:4px; }
+    .text-muted2 { color:#9ca3af; }
+
+    /* SECTION CARDS */
+    .section-card { background:#fff; border-radius:16px; box-shadow:0 1px 8px rgba(0,0,0,0.06); overflow:hidden; }
+    .section-header { padding:18px 20px 14px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #f3f4f6; }
+    .section-header h6 { font-size:15px; font-weight:700; color:#111827; margin:0; }
+    .btn-view-all { font-size:12.5px; font-weight:600; color:#2563eb; text-decoration:none; background:none; border:none; cursor:pointer; padding:0; }
+    .btn-view-all:hover { text-decoration:underline; }
+
+    /* CAMERA */
+    .camera-main { position:relative; overflow:hidden; background:#000; height:300px; }
+    .camera-main img { width:100%; height:100%; object-fit:cover; display:block; }
+    .live-badge { position:absolute; top:12px; right:12px; background:rgba(0,0,0,0.6); color:#fff; padding:4px 10px; border-radius:20px; font-size:11px; font-weight:700; display:flex; align-items:center; gap:6px; }
+    .live-dot { width:7px; height:7px; border-radius:50%; background:#ef4444; animation:blink 1s infinite; }
+    @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+    .camera-timestamp { position:absolute; bottom:12px; left:12px; background:rgba(0,0,0,0.55); color:#fff; font-size:11.5px; font-weight:500; padding:4px 10px; border-radius:6px; }
+    .cam-info-bar { display:flex; align-items:center; justify-content:space-between; padding:12px 18px; background:#f8fafc; border-top:1px solid #f0f2f5; flex-wrap:wrap; gap:10px; }
+    .cam-info-item { display:flex; align-items:center; gap:7px; font-size:12.5px; color:#374151; font-weight:500; }
+    .cam-info-item i { color:#6b7280; font-size:14px; }
+    .cam-dot { width:7px; height:7px; border-radius:50%; background:#22c55e; display:inline-block; }
+    .cam-mode-badge { display:inline-flex; align-items:center; gap:6px; background:#eff6ff; color:#2563eb; border:1px solid #bfdbfe; border-radius:20px; padding:3px 12px; font-size:11.5px; font-weight:600; }
+
+    /* RECORDS TABLE */
+    .records-table { width:100%; border-collapse:collapse; }
+    .records-table th { font-size:12px; font-weight:600; color:#6b7280; padding:10px 14px; text-align:left; border-bottom:1px solid #f3f4f6; background:#fafafa; white-space:nowrap; }
+    .records-table td { font-size:13px; color:#374151; padding:12px 14px; border-bottom:1px solid #f9fafb; vertical-align:middle; }
+    .records-table tr:last-child td { border-bottom:none; }
+    .records-table tr:hover td { background:#fafbff; }
+    .owner-name { font-weight:600; color:#111827; font-size:13px; }
+    .owner-role { font-size:11.5px; color:#2563eb; font-weight:500; }
+    .status-inside { display:inline-block; padding:3px 10px; border-radius:20px; background:#dcfce7; color:#16a34a; font-size:11.5px; font-weight:600; }
+    .status-exited { display:inline-block; padding:3px 10px; border-radius:20px; background:#f3f4f6; color:#6b7280; font-size:11.5px; font-weight:600; }
+    .btn-eye { background:none; border:none; cursor:pointer; color:#3b82f6; font-size:17px; padding:2px 6px; }
+    .empty-row td { text-align:center; color:#9ca3af; padding:30px 14px; font-size:13px; }
+
+    /* DONUT */
+    .donut-wrap { display:flex; align-items:center; gap:20px; padding:16px 20px; }
+    .donut-canvas-wrap { position:relative; width:160px; height:160px; flex-shrink:0; }
+    .donut-center { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); text-align:center; }
+    .dc-num   { font-size:26px; font-weight:800; color:#111827; line-height:1; }
+    .dc-label { font-size:11px; color:#9ca3af; font-weight:500; }
+    .donut-legend { flex:1; }
+    .legend-item { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+    .legend-item:last-child { margin-bottom:0; }
+    .legend-left { display:flex; align-items:center; gap:8px; }
+    .legend-dot  { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+    .legend-name { font-size:13px; color:#374151; font-weight:500; }
+    .legend-val  { font-size:13px; color:#111827; font-weight:700; }
+
+    /* ACTIVITY */
+    .activity-card-header { padding:16px 20px 10px; display:flex; align-items:center; justify-content:space-between; }
+    .activity-card-header h6 { font-size:14px; font-weight:700; color:#111827; margin:0; }
+    .chart-legend { display:flex; gap:14px; }
+    .cl-item { display:flex; align-items:center; gap:5px; font-size:12px; font-weight:500; color:#374151; }
+    .cl-dot  { width:8px; height:8px; border-radius:50%; }
+    .activity-chart-wrap { padding:0 16px 16px; }
+
+    /* ALERTS */
+    .alert-item { display:flex; align-items:flex-start; gap:12px; padding:14px 20px; border-bottom:1px solid #f3f4f6; }
+    .alert-item:last-child { border-bottom:none; }
+    .alert-icon-box { width:38px; height:38px; border-radius:10px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:17px; }
+    .alert-icon-box.red    { background:#fef2f2; color:#ef4444; }
+    .alert-icon-box.orange { background:#fff7ed; color:#f97316; }
+    .alert-icon-box.blue   { background:#eff6ff; color:#3b82f6; }
+    .alert-icon-box.green  { background:#f0fdf4; color:#22c55e; }
+    .alert-icon-box.purple { background:#fdf4ff; color:#9333ea; }
+    .alert-info  { flex:1; min-width:0; }
+    .alert-title { font-size:13px; font-weight:700; color:#111827; margin-bottom:2px; }
+    .alert-sub   { font-size:12px; color:#6b7280; }
+    .alert-time  { font-size:11.5px; color:#9ca3af; font-weight:500; white-space:nowrap; }
+
+    .page-footer { text-align:center; padding:16px; font-size:12.5px; color:#9ca3af; border-top:1px solid #e9ecef; background:#fff; margin-top:auto; }
+    @media(max-width:991.98px){ .sidebar{transform:translateX(-100%); transition:transform 0.3s;} .sidebar.open{transform:translateX(0);} .main-content{margin-left:0;} }
+  </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+  <div class="sb-brand">
+    <div class="sb-brand-icon">
+      <svg viewBox="0 0 32 32" fill="none"><path d="M16 3L4 8v10c0 7 5.5 13.5 12 15.5C22.5 31.5 28 25 28 18V8L16 3z" fill="rgba(59,130,246,0.3)" stroke="#3b82f6" stroke-width="1.5"/><rect x="7" y="16" width="18" height="9" rx="2.5" fill="white" opacity="0.9"/><path d="M9 16l2.5-5h9l2.5 5" fill="white" opacity="0.6"/><circle cx="11" cy="25" r="2.5" fill="#3b82f6"/><circle cx="21" cy="25" r="2.5" fill="#3b82f6"/></svg>
+    </div>
+    <div class="sb-brand-text"><h6>Vehicle Entry System</h6><span>ANPR Dashboard</span></div>
+  </div>
+  <nav class="sb-nav">
+    <a href="dashboard.html" class="active"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+    <a href="add_vehicle.html"><i class="bi bi-plus-circle"></i> Add Vehicle</a>
+    <a href="vehicles.html"><i class="bi bi-car-front"></i> Vehicles</a>
+    <a href="visitors.html"><i class="bi bi-people"></i> Visitors</a>
+    <a href="entry_exit_records.html"><i class="bi bi-arrow-left-right"></i> Entry / Exit Records</a>
+    <a href="reports.html"><i class="bi bi-file-earmark-bar-graph"></i> Reports</a>
+    <a href="analytics.html"><i class="bi bi-bar-chart-line"></i> Analytics</a>
+    <a href="blacklisted_vehicles.html"><i class="bi bi-shield-x"></i> Blacklisted Vehicles</a>
+    <a href="notifications.html"><i class="bi bi-bell"></i> Notifications <span class="sb-notif-count" id="sidebarNotifCount">0</span></a>
+    <a href="settings.html"><i class="bi bi-gear"></i> Settings</a>
+    <a href="users.html"><i class="bi bi-person-circle"></i> Users</a>
+    <a href="anpr_gate.html"><i class="bi bi-person-circle"></i> ANPR Gate</a>
+  </nav>
+  <div class="sb-footer">
+    <div class="sb-footer-icon">
+      <svg viewBox="0 0 40 40" fill="none"><path d="M20 4L6 10v12c0 8.5 6 16 14 18.5C28 38 34 30.5 34 22V10L20 4z" fill="rgba(59,130,246,0.2)" stroke="#3b82f6" stroke-width="1.5"/><rect x="9" y="21" width="22" height="11" rx="3" fill="#3b82f6" opacity="0.7"/><path d="M11 21l3.5-7h11l3.5 7" fill="#3b82f6" opacity="0.5"/><circle cx="14" cy="32" r="3" fill="white"/><circle cx="26" cy="32" r="3" fill="white"/></svg>
+    </div>
+    <h6>Your Company</h6><span>Smart &amp; Secure Campus</span>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="hamburger" onclick="document.getElementById('sidebar').classList.toggle('open')"><i class="bi bi-list"></i></button>
+      <div class="topbar-title">
+        <h5>Dashboard</h5>
+        <span>Overview of today's activity</span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-date"><i class="bi bi-calendar3"></i><span id="topDate"></span></div>
+      <div class="topbar-time"><i class="bi bi-clock"></i><span id="topTime"></span></div>
+
+      <!-- NOTIFICATION DROPDOWN -->
+      <div class="notif-dropdown-wrap">
+        <button class="notif-btn" onclick="toggleNotifDropdown()">
+          <i class="bi bi-bell"></i>
+          <span class="notif-badge" id="topbarUnreadBadge">0</span>
+        </button>
+        <div class="notif-dropdown" id="notifDropdown">
+          <div class="nd-header">
+            <h6>Notifications</h6>
+            <button class="nd-mark-all" onclick="markAllReadTopbar()">Mark all as read</button>
+          </div>
+          <div id="ndList"><div class="nd-empty">Loading...</div></div>
+          <div class="nd-footer"><a href="notifications.html">View All Notifications</a></div>
+        </div>
+      </div>
+
+      <!-- ADMIN DROPDOWN -->
+      <div class="admin-dropdown-wrap">
+        <button class="admin-btn" onclick="toggleAdminDropdown()">
+          <div class="admin-avatar">
+            <i class="bi bi-person-fill" style="font-size:20px;color:#9ca3af;" id="topAvatarIcon"></i>
+            <img id="topAvatarImg" style="display:none;width:100%;height:100%;object-fit:cover;" src=""/>
+          </div>
+          <span id="topUserName">Admin</span>
+          <i class="bi bi-chevron-down" style="font-size:11px;"></i>
+        </button>
+        <div class="admin-dropdown" id="adminDropdown">
+          <div class="ad-user-info">
+            <div class="ad-user-name"  id="adUserName">Admin</div>
+            <div class="ad-user-email" id="adUserEmail">admin@yourcompany.com</div>
+            <span class="ad-user-role" id="adUserRole">Super Admin</span>
+          </div>
+          <a href="#" class="ad-menu-item"><i class="bi bi-person-circle"></i> My Profile</a>
+          <a href="settings.html" class="ad-menu-item"><i class="bi bi-gear"></i> Settings</a>
+          <a href="#" class="ad-menu-item"><i class="bi bi-question-circle"></i> Help &amp; Support</a>
+          <hr class="ad-divider"/>
+          <button class="ad-menu-item ad-logout" onclick="logout()">
+            <i class="bi bi-box-arrow-right"></i> Logout
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE BODY -->
+  <div class="page-body">
+
+    <!-- STAT CARDS -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-xl-3">
+        <div class="stat-card">
+          <div class="stat-icon blue"><i class="bi bi-car-front-fill"></i></div>
+          <div class="stat-info">
+            <div class="stat-label">Total Vehicles Today</div>
+            <div class="stat-number" id="statTotalToday">--</div>
+            <div class="stat-sub"><span class="text-muted2">Entries recorded today</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-xl-3">
+        <div class="stat-card">
+          <div class="stat-icon green"><i class="bi bi-person-fill"></i></div>
+          <div class="stat-info">
+            <div class="stat-label">Visitor Vehicles</div>
+            <div class="stat-number" id="statVisitorsToday">--</div>
+            <div class="stat-sub"><span class="text-muted2">Visitors today</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-xl-3">
+        <div class="stat-card">
+          <div class="stat-icon orange"><i class="bi bi-car-front-fill"></i></div>
+          <div class="stat-info">
+            <div class="stat-label">Vehicles Inside</div>
+            <div class="stat-number" id="statInsideNow">--</div>
+            <div class="stat-sub"><span class="dot-live"></span><span class="live">Live on campus</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-xl-3">
+        <div class="stat-card">
+          <div class="stat-icon indigo"><i class="bi bi-box-arrow-right"></i></div>
+          <div class="stat-info">
+            <div class="stat-label">Vehicles Exited</div>
+            <div class="stat-number" id="statExitedToday">--</div>
+            <div class="stat-sub"><span class="dot-today"></span><span class="text-muted2">Today</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MIDDLE ROW -->
+    <div class="row g-3 mb-3">
+
+      <!-- LEFT: Camera + Records -->
+      <div class="col-lg-8">
+
+        <div class="section-card mb-3">
+          <div class="section-header">
+            <h6><i class="bi bi-camera-video-fill me-2 text-primary"></i>Live Camera Feed - Gate</h6>
+            <span style="font-size:12px;color:#6b7280;"><i class="bi bi-arrow-left-right me-1"></i>Entry &amp; Exit Camera</span>
+          </div>
+          <div class="camera-main">
+            <img src="https://images.unsplash.com/photo-1580674285054-bed31e145f59?q=80&w=1200&auto=format&fit=crop" alt="Gate Camera" onerror="this.src='https://images.unsplash.com/photo-1562564055-71e051d33c19?q=80&w=1200'"/>
+            <div class="live-badge"><span class="live-dot"></span> LIVE</div>
+            <div class="camera-timestamp" id="camTimestamp">--</div>
+          </div>
+          <div class="cam-info-bar">
+            <div class="cam-info-item"><span class="cam-dot"></span><span>Camera Online</span></div>
+            <div class="cam-info-item"><i class="bi bi-camera-video-fill"></i><span>Gate Camera — Entry &amp; Exit</span></div>
+            <div class="cam-info-item"><i class="bi bi-info-circle"></i><span>Single camera monitors both</span></div>
+            <div class="cam-mode-badge"><i class="bi bi-arrow-left-right"></i> Entry / Exit Mode</div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-header">
+            <h6>Last 5 Records</h6>
+            <a href="entry_exit_records.html" class="btn-view-all">View All Records</a>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="records-table">
+              <thead>
+                <tr>
+                  <th>Vehicle No.</th>
+                  <th>Owner / Visitor</th>
+                  <th>Type</th>
+                  <th>Entry Time</th>
+                  <th>Exit Time</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="lastRecordsBody">
+                <tr class="empty-row"><td colspan="7">Loading records...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Donut + Activity + Alerts -->
+      <div class="col-lg-4">
+
+        <div class="section-card mb-3">
+          <div class="section-header"><h6>Vehicles Inside (By Type)</h6></div>
+          <div class="donut-wrap">
+            <div class="donut-canvas-wrap">
+              <canvas id="donutChart" width="160" height="160"></canvas>
+              <div class="donut-center">
+                <div class="dc-num" id="donutTotal">0</div>
+                <div class="dc-label">Total</div>
+              </div>
+            </div>
+            <div class="donut-legend" id="donutLegend"></div>
+          </div>
+        </div>
+
+        <div class="section-card mb-3">
+          <div class="activity-card-header">
+            <h6>Today's Activity</h6>
+            <div class="chart-legend">
+              <div class="cl-item"><span class="cl-dot" style="background:#3b82f6;"></span>Entries</div>
+              <div class="cl-item"><span class="cl-dot" style="background:#22c55e;"></span>Exits</div>
+            </div>
+          </div>
+          <div class="activity-chart-wrap">
+            <canvas id="activityChart" height="130"></canvas>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-header">
+            <h6>Alerts &amp; Notifications</h6>
+            <a href="notifications.html" class="btn-view-all">View All</a>
+          </div>
+          <div id="dashboardAlerts">
+            <div class="alert-item">
+              <div class="alert-icon-box orange"><i class="bi bi-hourglass-split"></i></div>
+              <div class="alert-info"><div class="alert-title">Loading alerts...</div></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+  <div class="page-footer">© 2025 Vehicle Entry System. All Rights Reserved.</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+
+  // ── Clock ──
+  function updateClock(){
+    const now=new Date();
+    document.getElementById('topDate').textContent=now.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+    let h=now.getHours(),m=now.getMinutes(),s=now.getSeconds();
+    const ap=h>=12?'PM':'AM'; h=h%12||12;
+    const ts=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+' '+ap;
+    document.getElementById('topTime').textContent=ts;
+    document.getElementById('camTimestamp').textContent=
+      String(now.getDate()).padStart(2,'0')+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+now.getFullYear()+' '+ts;
+  }
+  updateClock(); setInterval(updateClock,1000);
+
+  // ════════════════════════════════════════════
+  //  TOPBAR: USER INFO + LOGOUT + NOTIFICATIONS
+  // ════════════════════════════════════════════
+  const storedUser=localStorage.getItem('loggedInUser');
+  if(storedUser){
+    const u=JSON.parse(storedUser);
+    document.getElementById('topUserName').textContent = u.full_name||'Admin';
+    document.getElementById('adUserName').textContent  = u.full_name||'Admin';
+    document.getElementById('adUserEmail').textContent = u.email||'';
+    document.getElementById('adUserRole').textContent  = u.role||'Admin';
+    if(u.profile_image){
+      document.getElementById('topAvatarImg').src='http://127.0.0.1:5000/'+u.profile_image;
+      document.getElementById('topAvatarImg').style.display='block';
+      document.getElementById('topAvatarIcon').style.display='none';
+    }
+  }
+
+  function logout(){
+    if(confirm('Are you sure you want to logout?')){
+      localStorage.removeItem('loggedInUser');
+      window.location.href='login.html';
+    }
+  }
+
+  function toggleNotifDropdown(){
+    const dd=document.getElementById('notifDropdown');
+    dd.classList.toggle('open');
+    document.getElementById('adminDropdown').classList.remove('open');
+    if(dd.classList.contains('open')) loadTopbarNotifications();
+  }
+
+  function toggleAdminDropdown(){
+    document.getElementById('adminDropdown').classList.toggle('open');
+    document.getElementById('notifDropdown').classList.remove('open');
+  }
+
+  document.addEventListener('click',function(e){
+    if(!e.target.closest('.notif-dropdown-wrap')) document.getElementById('notifDropdown').classList.remove('open');
+    if(!e.target.closest('.admin-dropdown-wrap')) document.getElementById('adminDropdown').classList.remove('open');
+  });
+
+  function getNotifIcon(type){
+    const map={
+      'Entry':'entry bi-box-arrow-in-right',
+      'Exit':'exit bi-box-arrow-right',
+      'Alert':'alert bi-exclamation-triangle-fill',
+      'Visitor':'visitor bi-person-fill',
+      'Info':'info bi-info-circle-fill'
+    };
+    const parts=(map[type]||'default bi-bell-fill').split(' ');
+    return `<div class="nd-icon ${parts[0]}"><i class="bi ${parts[1]}"></i></div>`;
+  }
+
+  function loadTopbarNotifications(){
+    fetch('http://127.0.0.1:5000/api/notifications/topbar')
+      .then(r=>r.json())
+      .then(function(data){
+        if(!data.success) return;
+        const count=data.unread_count;
+        const badge=document.getElementById('topbarUnreadBadge');
+        if(count>0){ badge.textContent=count>9?'9+':count; badge.style.display='flex'; }
+        else { badge.style.display='none'; }
+        const sb=document.getElementById('sidebarNotifCount');
+        if(sb) sb.textContent=count;
+
+        const list=document.getElementById('ndList');
+        if(!data.notifications||data.notifications.length===0){
+          list.innerHTML='<div class="nd-empty">No notifications yet</div>'; return;
+        }
+        let html='';
+        data.notifications.forEach(function(n){
+          const isUnread=n.status==='Unread';
+          html+=`<div class="nd-item ${isUnread?'unread':''}" onclick="markNotifRead(${n.notification_id})">
+            ${getNotifIcon(n.notification_type)}
+            <div class="nd-content">
+              <div class="nd-title">${n.title}</div>
+              <div class="nd-msg">${n.message}</div>
+              <div class="nd-time"><i class="bi bi-clock" style="font-size:10px;"></i> ${n.created_at}</div>
+            </div>
+            ${isUnread?'<div class="nd-dot"></div>':''}
+          </div>`;
+        });
+        list.innerHTML=html;
+
+        // also refresh dashboard alerts from same data
+        updateDashboardAlerts(data.notifications);
+      })
+      .catch(function(){
+        document.getElementById('ndList').innerHTML='<div class="nd-empty">Cannot connect to server</div>';
+      });
+  }
+
+  function markNotifRead(id){
+    fetch(`http://127.0.0.1:5000/api/notifications/${id}/read`,{method:'PATCH'})
+      .then(r=>r.json()).then(function(){ loadTopbarNotifications(); });
+  }
+
+  function markAllReadTopbar(){
+    fetch('http://127.0.0.1:5000/api/notifications/read-all',{method:'PATCH'})
+      .then(r=>r.json()).then(function(){ loadTopbarNotifications(); });
+  }
+
+  // Update dashboard alerts panel from real notifications
+  function updateDashboardAlerts(notifications){
+    const iconMap={
+      'Alert':'red bi-exclamation-triangle-fill',
+      'Entry':'blue bi-box-arrow-in-right',
+      'Exit':'green bi-arrow-right-circle-fill',
+      'Visitor':'purple bi-person-fill',
+      'Info':'orange bi-info-circle-fill'
+    };
+    const el=document.getElementById('dashboardAlerts');
+    if(!notifications||notifications.length===0){
+      el.innerHTML='<div class="alert-item"><div class="alert-info"><div class="alert-title" style="color:#9ca3af;font-weight:500;">No recent alerts</div></div></div>';
+      return;
+    }
+    el.innerHTML=notifications.slice(0,4).map(function(n){
+      const parts=(iconMap[n.notification_type]||'orange bi-bell-fill').split(' ');
+      const msg=n.message.length>45?n.message.substring(0,45)+'...':n.message;
+      const time=n.created_at.split(' ').slice(-2).join(' ');
+      return `<div class="alert-item">
+        <div class="alert-icon-box ${parts[0]}"><i class="bi ${parts[1]}"></i></div>
+        <div class="alert-info">
+          <div class="alert-title">${n.title}</div>
+          <div class="alert-sub">${msg}</div>
+        </div>
+        <div class="alert-time">${time}</div>
+      </div>`;
+    }).join('');
+  }
+
+  // ── Donut chart ──
+  const donutCtx=document.getElementById('donutChart').getContext('2d');
+  let donutChart=new Chart(donutCtx,{
+    type:'doughnut',
+    data:{ labels:[], datasets:[{ data:[], backgroundColor:['#3b82f6','#22c55e','#f97316','#a855f7','#6b7280'], borderWidth:3, borderColor:'#fff', hoverOffset:4 }] },
+    options:{ cutout:'72%', plugins:{legend:{display:false}}, animation:{animateScale:true} }
+  });
+  const donutColors=['#3b82f6','#22c55e','#f97316','#a855f7','#6b7280'];
+
+  // ── Activity chart (static — real data in Phase 3) ──
+  const actCtx=document.getElementById('activityChart').getContext('2d');
+  const gradE=actCtx.createLinearGradient(0,0,0,130);
+  gradE.addColorStop(0,'rgba(59,130,246,0.25)'); gradE.addColorStop(1,'rgba(59,130,246,0.01)');
+  const gradX=actCtx.createLinearGradient(0,0,0,130);
+  gradX.addColorStop(0,'rgba(34,197,94,0.20)'); gradX.addColorStop(1,'rgba(34,197,94,0.01)');
+  new Chart(actCtx,{
+    type:'line',
+    data:{ labels:['12 AM','4 AM','8 AM','12 PM','4 PM','8 PM','12 AM'],
+      datasets:[
+        {label:'Entries',data:[2,5,45,70,80,55,25],borderColor:'#3b82f6',backgroundColor:gradE,borderWidth:2,pointRadius:3,pointBackgroundColor:'#3b82f6',tension:0.4,fill:true},
+        {label:'Exits',  data:[0,2,30,55,65,45,20],borderColor:'#22c55e',backgroundColor:gradX,borderWidth:2,pointRadius:3,pointBackgroundColor:'#22c55e',tension:0.4,fill:true}
+      ]},
+    options:{ responsive:true, maintainAspectRatio:true, plugins:{legend:{display:false}},
+      scales:{ x:{grid:{display:false},ticks:{font:{size:10},color:'#9ca3af'}}, y:{grid:{color:'#f3f4f6'},ticks:{font:{size:10},color:'#9ca3af'},beginAtZero:true,max:100} }}
+  });
+
+  // ════════════════════════════════════════════
+  //  DASHBOARD REAL DATA
+  // ════════════════════════════════════════════
+  function loadDashboardData(){
+    fetch('http://127.0.0.1:5000/api/dashboard')
+      .then(r=>r.json())
+      .then(function(data){
+        if(!data.success) return;
+
+        document.getElementById('statTotalToday').textContent   =data.stats.total_today;
+        document.getElementById('statVisitorsToday').textContent=data.stats.visitors_today;
+        document.getElementById('statInsideNow').textContent    =data.stats.inside_now;
+        document.getElementById('statExitedToday').textContent  =data.stats.exited_today;
+
+        // last 5 records
+        const tbody=document.getElementById('lastRecordsBody');
+        tbody.innerHTML='';
+        if(data.last_records.length===0){
+          tbody.innerHTML='<tr class="empty-row"><td colspan="7">No records found yet.</td></tr>';
+        } else {
+          data.last_records.forEach(function(rec){
+            const statusBadge=rec.status==='Inside'
+              ?'<span class="status-inside">Inside</span>'
+              :'<span class="status-exited">Exited</span>';
+            const typeIcon=rec.vehicle_type==='Car'?'bi-car-front-fill':rec.vehicle_type==='Scooter'?'bi-scooter':'bi-car-front-fill';
+            tbody.insertAdjacentHTML('beforeend',`
+              <tr>
+                <td><strong>${rec.vehicle_number}</strong></td>
+                <td><div class="owner-name">${rec.owner_name}</div><div class="owner-role">(${rec.role})</div></td>
+                <td><i class="bi ${typeIcon} text-secondary" style="font-size:16px;"></i></td>
+                <td>${rec.entry_time}</td>
+                <td>${rec.exit_time}</td>
+                <td>${statusBadge}</td>
+                <td><button class="btn-eye"><i class="bi bi-eye"></i></button></td>
+              </tr>`);
+          });
+        }
+
+        // donut chart
+        const types =data.vehicles_by_type.map(t=>t.vehicle_type);
+        const counts=data.vehicles_by_type.map(t=>t.count);
+        const total =counts.reduce((a,b)=>a+b,0);
+        donutChart.data.labels=types;
+        donutChart.data.datasets[0].data=counts;
+        donutChart.update();
+        document.getElementById('donutTotal').textContent=total;
+        const legendEl=document.getElementById('donutLegend');
+        legendEl.innerHTML='';
+        if(types.length===0){
+          legendEl.innerHTML='<div class="legend-item"><span class="legend-name" style="color:#9ca3af;font-size:13px;">No vehicles inside</span></div>';
+        } else {
+          data.vehicles_by_type.forEach(function(t,i){
+            const pct=total>0?((t.count/total)*100).toFixed(1):0;
+            const color=donutColors[i%donutColors.length];
+            legendEl.insertAdjacentHTML('beforeend',`
+              <div class="legend-item">
+                <div class="legend-left"><span class="legend-dot" style="background:${color};"></span><span class="legend-name">${t.vehicle_type}</span></div>
+                <span class="legend-val">${t.count} (${pct}%)</span>
+              </div>`);
+          });
+        }
+      })
+      .catch(function(err){ console.error('Dashboard load error:',err); });
+  }
+
+  // Load all on page open
+  loadDashboardData();
+  loadTopbarNotifications();
+
+  // Auto-refresh
+  setInterval(loadDashboardData,15000);
+  setInterval(loadTopbarNotifications,30000);
+
+</script>
+</body>
+</html>

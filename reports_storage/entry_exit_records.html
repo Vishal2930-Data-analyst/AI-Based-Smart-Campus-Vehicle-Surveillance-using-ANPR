@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Entry / Exit Records - Vehicle Entry System</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:"Poppins",sans-serif; background:#f5f7fb; overflow-x:hidden; }
+
+    /* SIDEBAR */
+    .sidebar { width:230px; min-height:100vh; background:#0d1b3e; position:fixed; top:0; left:0; display:flex; flex-direction:column; z-index:100; }
+    .sb-brand { padding:20px 20px 16px; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; gap:12px; }
+    .sb-brand-icon { width:44px; height:44px; background:rgba(255,255,255,0.1); border-radius:12px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .sb-brand-icon svg { width:26px; height:26px; }
+    .sb-brand-text h6 { color:#fff; font-size:13px; font-weight:700; margin:0 0 2px; line-height:1.2; }
+    .sb-brand-text span { color:rgba(255,255,255,0.5); font-size:10.5px; }
+    .sb-nav { padding:16px 12px; flex:1; }
+    .sb-nav a { display:flex; align-items:center; gap:12px; padding:11px 14px; border-radius:10px; color:rgba(255,255,255,0.65); font-size:13.5px; font-weight:500; text-decoration:none; margin-bottom:2px; transition:all 0.2s; }
+    .sb-nav a:hover { background:rgba(255,255,255,0.08); color:#fff; }
+    .sb-nav a.active { background:#2563eb; color:#fff; font-weight:600; }
+    .sb-nav a i { font-size:17px; width:20px; text-align:center; }
+    .sb-footer { padding:20px; border-top:1px solid rgba(255,255,255,0.08); text-align:center; }
+    .sb-footer-icon { width:56px; height:56px; margin:0 auto 10px; background:rgba(255,255,255,0.08); border-radius:50%; display:flex; align-items:center; justify-content:center; }
+    .sb-footer-icon svg { width:32px; height:32px; }
+    .sb-footer h6 { color:#fff; font-size:13px; font-weight:700; margin-bottom:2px; }
+    .sb-footer span { color:rgba(255,255,255,0.5); font-size:11px; }
+
+    /* MAIN */
+    .main-content { margin-left:230px; min-height:100vh; display:flex; flex-direction:column; }
+
+    /* TOPBAR */
+    .topbar { background:#fff; border-bottom:1px solid #e9ecef; padding:0 28px; height:68px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:99; }
+    .topbar-left { display:flex; align-items:center; gap:16px; }
+    .hamburger { background:none; border:none; cursor:pointer; font-size:20px; color:#6b7280; padding:0; }
+    .topbar-title h5 { font-size:17px; font-weight:700; color:#111827; margin:0 0 2px; }
+    .topbar-title span { font-size:12px; color:#9ca3af; }
+    .topbar-right { display:flex; align-items:center; gap:20px; }
+    .topbar-date,.topbar-time { display:flex; align-items:center; gap:6px; font-size:13px; color:#374151; font-weight:500; }
+    .topbar-date i,.topbar-time i { color:#6b7280; font-size:15px; }
+    .notif-btn { position:relative; background:none; border:none; cursor:pointer; font-size:20px; color:#6b7280; padding:4px; }
+    .notif-badge { position:absolute; top:-2px; right:-2px; width:18px; height:18px; border-radius:50%; background:#ef4444; color:#fff; font-size:10px; font-weight:700; display:flex; align-items:center; justify-content:center; border:2px solid #fff; }
+    .admin-btn { display:flex; align-items:center; gap:8px; background:none; border:none; cursor:pointer; font-size:13.5px; font-weight:600; color:#374151; }
+    .admin-avatar { width:36px; height:36px; border-radius:50%; background:#e5e7eb; display:flex; align-items:center; justify-content:center; }
+
+    /* PAGE BODY */
+    .page-body { padding:24px 28px; flex:1; }
+
+    /* FILTER SECTION */
+    .filter-section { background:#fff; border-radius:16px; box-shadow:0 1px 8px rgba(0,0,0,0.06); padding:20px 24px 18px; margin-bottom:20px; }
+    .filter-section h6 { font-size:15px; font-weight:700; color:#111827; margin:0 0 16px; }
+    .filter-row1 { display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+    .filter-row2 { display:flex; align-items:center; justify-content:flex-end; gap:10px; }
+    .filter-group { display:flex; flex-direction:column; gap:6px; flex:1; min-width:130px; }
+    .filter-group label { font-size:12px; font-weight:600; color:#374151; }
+
+    /* date input */
+    .date-wrap { position:relative; }
+    .date-wrap input { width:100%; height:42px; border:1.5px solid #e2e8f0; border-radius:10px; padding:0 36px 0 12px; font-family:"Poppins",sans-serif; font-size:13px; color:#374151; outline:none; background:#fff; transition:border-color 0.2s; }
+    .date-wrap input:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.1); }
+    .date-wrap i { position:absolute; right:12px; top:50%; transform:translateY(-50%); color:#9ca3af; font-size:14px; pointer-events:none; }
+
+    /* select */
+    .f-select { width:100%; height:42px; border:1.5px solid #e2e8f0; border-radius:10px; padding:0 32px 0 12px; font-family:"Poppins",sans-serif; font-size:13px; color:#374151; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E") no-repeat right 12px center; -webkit-appearance:none; appearance:none; outline:none; cursor:pointer; transition:border-color 0.2s; }
+    .f-select:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.1); }
+
+    /* search */
+    .search-wrap { position:relative; flex:2; min-width:200px; }
+    .search-wrap input { width:100%; height:42px; border:1.5px solid #e2e8f0; border-radius:10px; padding:0 40px 0 12px; font-family:"Poppins",sans-serif; font-size:13px; color:#374151; outline:none; transition:border-color 0.2s; }
+    .search-wrap input::placeholder { color:#c4cdd6; }
+    .search-wrap input:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.1); }
+    .search-wrap i { position:absolute; right:12px; top:50%; transform:translateY(-50%); color:#9ca3af; font-size:15px; }
+
+    .btn-reset { display:inline-flex; align-items:center; gap:6px; padding:0 16px; height:42px; background:#fff; border:1.5px solid #e2e8f0; border-radius:10px; font-family:"Poppins",sans-serif; font-size:13px; font-weight:600; color:#374151; cursor:pointer; transition:all 0.2s; }
+    .btn-reset:hover { background:#f9fafb; border-color:#d1d5db; }
+    .btn-apply { display:inline-flex; align-items:center; gap:6px; padding:0 20px; height:42px; background:#2563eb; border:none; border-radius:10px; font-family:"Poppins",sans-serif; font-size:13px; font-weight:600; color:#fff; cursor:pointer; transition:background 0.2s; box-shadow:0 3px 10px rgba(37,99,235,0.3); }
+    .btn-apply:hover { background:#1d4ed8; }
+
+    /* STAT CARDS */
+    .stat-row { display:flex; gap:14px; margin-bottom:20px; flex-wrap:wrap; }
+    .stat-card { background:#fff; border-radius:14px; box-shadow:0 1px 8px rgba(0,0,0,0.06); padding:18px 20px; display:flex; align-items:center; gap:14px; flex:1; min-width:150px; }
+    .stat-icon { width:52px; height:52px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:24px; color:#fff; flex-shrink:0; }
+    .stat-icon.blue   { background:#3b82f6; }
+    .stat-icon.green  { background:#22c55e; }
+    .stat-icon.orange { background:#f97316; }
+    .stat-icon.purple { background:#a855f7; }
+    .stat-icon.teal   { background:#14b8a6; }
+    .stat-info .stat-label { font-size:12px; color:#6b7280; font-weight:500; margin-bottom:2px; }
+    .stat-info .stat-num   { font-size:26px; font-weight:800; color:#111827; line-height:1.1; }
+    .stat-info .stat-sub   { font-size:11.5px; margin-top:3px; }
+    .stat-info .stat-sub .up   { color:#22c55e; font-weight:600; }
+    .stat-info .stat-sub .live { color:#22c55e; font-weight:600; }
+    .stat-info .stat-sub .dot  { display:inline-block; width:7px; height:7px; border-radius:50%; background:#22c55e; margin-right:3px; }
+    .stat-info .stat-sub .gray { color:#9ca3af; }
+    .stat-info .stat-sub .note { color:#6b7280; font-size:11px; }
+
+    /* TABLE CARD */
+    .table-card { background:#fff; border-radius:16px; box-shadow:0 1px 8px rgba(0,0,0,0.06); overflow:hidden; }
+    .table-header { padding:16px 22px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+    .table-header h6 { font-size:15px; font-weight:700; color:#111827; margin:0; }
+    .table-header-right { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+    .total-badge { font-size:13px; color:#6b7280; font-weight:500; }
+    .total-badge span { color:#111827; font-weight:700; }
+    .btn-export { display:inline-flex; align-items:center; gap:6px; padding:0 14px; height:36px; border-radius:8px; font-family:"Poppins",sans-serif; font-size:12.5px; font-weight:600; cursor:pointer; transition:all 0.2s; text-decoration:none; border:none; }
+    .btn-excel { background:#f0fdf4; color:#16a34a; border:1.5px solid #bbf7d0; }
+    .btn-excel:hover { background:#dcfce7; }
+    .btn-pdf   { background:#fef2f2; color:#dc2626; border:1.5px solid #fecaca; }
+    .btn-pdf:hover { background:#fee2e2; }
+
+    /* TABLE */
+    .records-table { width:100%; border-collapse:collapse; }
+    .records-table thead tr { background:#f9fafb; }
+    .records-table th { font-size:12px; font-weight:600; color:#6b7280; padding:12px 14px; text-align:left; border-bottom:1px solid #f3f4f6; white-space:nowrap; }
+    .records-table td { padding:13px 14px; border-bottom:1px solid #f9fafb; vertical-align:middle; font-size:13px; color:#374151; }
+    .records-table tr:last-child td { border-bottom:none; }
+    .records-table tr:hover td { background:#fafbff; }
+
+    /* vehicle number */
+    .veh-num { font-size:13.5px; font-weight:700; color:#2563eb; text-decoration:none; }
+    .veh-num:hover { text-decoration:underline; }
+
+    /* owner details */
+    .ow-name  { font-size:13px; font-weight:600; color:#111827; margin-bottom:2px; }
+    .ow-id    { font-size:12px; color:#6b7280; margin-bottom:1px; }
+    .ow-phone { font-size:12px; color:#6b7280; }
+
+    /* image thumbnail */
+    .img-thumb {
+      width:100px; height:62px; border-radius:8px; overflow:hidden;
+      position:relative; background:#f3f4f6; display:block; cursor:pointer;
+    }
+    .img-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+    .img-timestamp {
+      position:absolute; bottom:0; left:0; right:0;
+      background:rgba(0,0,0,0.55); color:#fff;
+      font-size:9px; font-weight:500; padding:3px 5px;
+      line-height:1.3;
+    }
+    .img-still-inside {
+      width:100px; height:62px; border-radius:8px;
+      background:#f0fdf4; display:flex; flex-direction:column;
+      align-items:center; justify-content:center; gap:3px;
+    }
+    .img-still-inside span { font-size:10px; color:#16a34a; font-weight:600; }
+    .img-dash { color:#9ca3af; font-size:13px; }
+
+    /* datetime */
+    .dt-date { font-size:12.5px; color:#374151; font-weight:500; }
+    .dt-time { font-size:12px; color:#6b7280; }
+    .dt-still { font-size:12px; color:#22c55e; font-weight:600; }
+
+    /* duration */
+    .duration-text { font-size:13px; font-weight:600; color:#374151; }
+
+    /* action */
+    .btn-view { background:none; border:1.5px solid #e2e8f0; border-radius:8px; width:34px; height:34px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:#2563eb; font-size:15px; transition:all 0.2s; }
+    .btn-view:hover { background:#eff6ff; border-color:#93c5fd; }
+    .btn-dash { background:none; border:1.5px solid #e2e8f0; border-radius:8px; width:34px; height:34px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:#9ca3af; font-size:15px; }
+
+    /* PAGINATION */
+    .pagination-wrap { padding:14px 20px; display:flex; align-items:center; justify-content:space-between; border-top:1px solid #f3f4f6; flex-wrap:wrap; gap:10px; }
+    .showing-text { font-size:13px; color:#6b7280; }
+    .pagination { display:flex; gap:6px; align-items:center; list-style:none; margin:0; padding:0; }
+    .page-btn { width:34px; height:34px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:600; cursor:pointer; border:1.5px solid #e2e8f0; background:#fff; color:#374151; transition:all 0.2s; text-decoration:none; }
+    .page-btn:hover { background:#f3f4f6; }
+    .page-btn.active { background:#2563eb; color:#fff; border-color:#2563eb; }
+    .page-btn.dots { border:none; background:none; cursor:default; color:#9ca3af; }
+
+    /* IMAGE MODAL */
+    .img-modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:9999; align-items:center; justify-content:center; }
+    .img-modal-overlay.show { display:flex; }
+    .img-modal-box { background:#fff; border-radius:16px; padding:20px; max-width:600px; width:90%; position:relative; }
+    .img-modal-box img { width:100%; border-radius:10px; display:block; }
+    .img-modal-close { position:absolute; top:12px; right:12px; background:#f3f4f6; border:none; border-radius:50%; width:32px; height:32px; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:16px; color:#374151; }
+    .img-modal-close:hover { background:#e5e7eb; }
+    .img-modal-title { font-size:14px; font-weight:700; color:#111827; margin-bottom:12px; }
+
+    /* FOOTER */
+    .page-footer { text-align:center; padding:16px; font-size:12.5px; color:#9ca3af; border-top:1px solid #e9ecef; background:#fff; }
+
+    @media(max-width:991.98px){ .sidebar{transform:translateX(-100%); transition:transform 0.3s;} .sidebar.open{transform:translateX(0);} .main-content{margin-left:0;} }
+    @media(max-width:767px){ .page-body{padding:16px;} }
+  </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+  <div class="sb-brand">
+    <div class="sb-brand-icon">
+      <svg viewBox="0 0 32 32" fill="none"><path d="M16 3L4 8v10c0 7 5.5 13.5 12 15.5C22.5 31.5 28 25 28 18V8L16 3z" fill="rgba(59,130,246,0.3)" stroke="#3b82f6" stroke-width="1.5"/><rect x="7" y="16" width="18" height="9" rx="2.5" fill="white" opacity="0.9"/><path d="M9 16l2.5-5h9l2.5 5" fill="white" opacity="0.6"/><circle cx="11" cy="25" r="2.5" fill="#3b82f6"/><circle cx="21" cy="25" r="2.5" fill="#3b82f6"/></svg>
+    </div>
+    <div class="sb-brand-text"><h6>Vehicle Entry System</h6><span>ANPR Dashboard</span></div>
+  </div>
+  <nav class="sb-nav">
+    <a href="dashboard.html"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+    <a href="add_vehicle.html"><i class="bi bi-plus-circle"></i> Add Vehicle</a>
+    <a href="vehicles.html"><i class="bi bi-car-front"></i> Vehicles</a>
+    <a href="visitors.html"><i class="bi bi-people"></i> Visitors</a>
+    <a href="entry_exit_records.html" class="active"><i class="bi bi-arrow-left-right"></i> Entry / Exit Records</a>
+    <a href="reports.html"><i class="bi bi-file-earmark-bar-graph"></i> Reports</a>
+    <a href="analytics.html"><i class="bi bi-bar-chart-line"></i> Analytics</a>
+    <a href="blacklisted_vehicles.html"><i class="bi bi-shield-x"></i> Blacklisted Vehicles</a>
+    <a href="notifications.html"><i class="bi bi-bell"></i> Notifications</a>
+    <a href="settings.html"><i class="bi bi-gear"></i> Settings</a>
+    <a href="users.html"><i class="bi bi-person-circle"></i> Users</a>
+  </nav>
+  <div class="sb-footer">
+    <div class="sb-footer-icon">
+      <svg viewBox="0 0 40 40" fill="none"><path d="M20 4L6 10v12c0 8.5 6 16 14 18.5C28 38 34 30.5 34 22V10L20 4z" fill="rgba(59,130,246,0.2)" stroke="#3b82f6" stroke-width="1.5"/><rect x="9" y="21" width="22" height="11" rx="3" fill="#3b82f6" opacity="0.7"/><path d="M11 21l3.5-7h11l3.5 7" fill="#3b82f6" opacity="0.5"/><circle cx="14" cy="32" r="3" fill="white"/><circle cx="26" cy="32" r="3" fill="white"/></svg>
+    </div>
+    <h6>Your Company</h6><span>Smart &amp; Secure Campus</span>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="hamburger" onclick="document.getElementById('sidebar').classList.toggle('open')"><i class="bi bi-list"></i></button>
+      <div class="topbar-title">
+        <h5>Entry / Exit Records</h5>
+        <span>Dashboard &gt; Entry / Exit Records</span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-date"><i class="bi bi-calendar3"></i><span id="topDate"></span></div>
+      <div class="topbar-time"><i class="bi bi-clock"></i><span id="topTime"></span></div>
+      <button class="notif-btn" onclick="window.location.href='notifications.html'"><i class="bi bi-bell"></i><span class="notif-badge">3</span></button>
+      <button class="admin-btn">
+        <div class="admin-avatar"><i class="bi bi-person-fill" style="font-size:20px;color:#9ca3af;"></i></div>
+        Admin <i class="bi bi-chevron-down" style="font-size:11px;"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- PAGE BODY -->
+  <div class="page-body">
+
+    <!-- FILTER SECTION -->
+    <div class="filter-section">
+      <h6>Filter Records</h6>
+      <div class="filter-row1">
+        <!-- From Date -->
+        <div class="filter-group" style="min-width:130px; max-width:160px;">
+          <label>From Date</label>
+          <div class="date-wrap">
+            <input type="date" value="2025-05-14"/>
+            <i class="bi bi-calendar3"></i>
+          </div>
+        </div>
+        <!-- To Date -->
+        <div class="filter-group" style="min-width:130px; max-width:160px;">
+          <label>To Date</label>
+          <div class="date-wrap">
+            <input type="date" value="2025-05-21"/>
+            <i class="bi bi-calendar3"></i>
+          </div>
+        </div>
+        <!-- Gate -->
+        <div class="filter-group" style="min-width:120px;">
+          <label>Gate</label>
+          <select class="f-select">
+            <option value="">All Gates</option>
+            <option>Main Gate</option>
+            <option>Exit Gate</option>
+            <option>Side Gate</option>
+          </select>
+        </div>
+        <!-- Department -->
+        <div class="filter-group" style="min-width:150px;">
+          <label>Department</label>
+          <select class="f-select">
+            <option value="">All Departments</option>
+            <option>Computer Engineering</option>
+            <option>Information Technology</option>
+            <option>Mechanical Engineering</option>
+            <option>Electronics Engineering</option>
+            <option>Civil Engineering</option>
+            <option>Administration</option>
+          </select>
+        </div>
+        <!-- Vehicle Type -->
+        <div class="filter-group" style="min-width:120px;">
+          <label>Vehicle Type</label>
+          <select class="f-select">
+            <option value="">All Types</option>
+            <option>Car</option>
+            <option>Scooter</option>
+            <option>Bike</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <!-- Record Type -->
+        <div class="filter-group" style="min-width:150px;">
+          <label>Record Type</label>
+          <select class="f-select">
+            <option value="">All (Entry / Exit)</option>
+            <option>Entry Only</option>
+            <option>Exit Only</option>
+            <option>Currently Inside</option>
+          </select>
+        </div>
+        <!-- Search -->
+        <div class="filter-group" style="flex:2; min-width:180px;">
+          <label>Search</label>
+          <div class="search-wrap">
+            <input type="text" placeholder="Search by vehicle no. or owner..."/>
+            <i class="bi bi-search"></i>
+          </div>
+        </div>
+      </div>
+      <div class="filter-row2">
+        <button class="btn-reset"><i class="bi bi-arrow-counterclockwise"></i> Reset</button>
+        <button class="btn-apply"><i class="bi bi-funnel-fill"></i> Apply Filters</button>
+      </div>
+    </div>
+
+    <!-- STAT CARDS -->
+    <div class="stat-row">
+      <div class="stat-card">
+        <div class="stat-icon blue"><i class="bi bi-box-arrow-in-right"></i></div>
+        <div class="stat-info">
+          <div class="stat-label">Total Entries</div>
+          <div class="stat-num">412</div>
+          <div class="stat-sub"><span class="up">↑ 18%</span> <span class="gray">from yesterday</span></div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green"><i class="bi bi-box-arrow-right"></i></div>
+        <div class="stat-info">
+          <div class="stat-label">Total Exits</div>
+          <div class="stat-num">398</div>
+          <div class="stat-sub"><span class="up">↑ 16%</span> <span class="gray">from yesterday</span></div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon orange"><i class="bi bi-car-front-fill"></i></div>
+        <div class="stat-info">
+          <div class="stat-label">Currently Inside</div>
+          <div class="stat-num">96</div>
+          <div class="stat-sub"><span class="dot"></span><span class="live">Live on campus</span></div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon purple"><i class="bi bi-clock-fill"></i></div>
+        <div class="stat-info">
+          <div class="stat-label">Avg. Duration</div>
+          <div class="stat-num" style="font-size:22px;">05:32:15</div>
+          <div class="stat-sub"><span class="note">Hours : Minutes : Seconds</span></div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon teal"><i class="bi bi-bar-chart-fill"></i></div>
+        <div class="stat-info">
+          <div class="stat-label">Total Movements</div>
+          <div class="stat-num">810</div>
+          <div class="stat-sub"><span class="up">↑ 17%</span> <span class="gray">from yesterday</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TABLE CARD -->
+    <div class="table-card">
+      <div class="table-header">
+        <h6>Entry / Exit Records List</h6>
+        <div class="table-header-right">
+          <span class="total-badge">Total Records: <span>810</span></span>
+          <a href="#" class="btn-export btn-excel"><i class="bi bi-file-earmark-excel-fill"></i> Export Excel</a>
+          <a href="#" class="btn-export btn-pdf"><i class="bi bi-file-earmark-pdf-fill"></i> Export PDF</a>
+        </div>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table class="records-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Vehicle Number</th>
+              <th>Owner Details</th>
+              <th>Entry Date &amp; Time</th>
+              <th>Entry Image</th>
+              <th>Exit Date &amp; Time</th>
+              <th>Exit Image</th>
+              <th>Duration</th>
+              <th>Department</th>
+              <th>Vehicle Type</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+
+            <!-- Row 1 -->
+            <tr>
+              <td>1</td>
+              <td><a class="veh-num" href="#">MH12AB1234</a></td>
+              <td>
+                <div class="ow-name">Rahul Sharma</div>
+                <div class="ow-id">Emp ID: 21CE045</div>
+                <div class="ow-phone">9876543210</div>
+              </td>
+              <td><div class="dt-date">21 May 2025</div><div class="dt-time">09:15:23 AM</div></td>
+              <td>
+                <div class="img-thumb" onclick="openModal('https://images.unsplash.com/photo-1580274455191-1c62238fa333?q=80&w=600','MH12AB1234 — Entry Image')">
+                  <img src="https://images.unsplash.com/photo-1580274455191-1c62238fa333?q=80&w=300" alt="Entry"/>
+                  <div class="img-timestamp">21-05-2025 09:15:23</div>
+                </div>
+              </td>
+              <td><div class="dt-date">21 May 2025</div><div class="dt-time">04:45:30 PM</div></td>
+              <td>
+                <div class="img-thumb" onclick="openModal('https://images.unsplash.com/photo-1494976388531-d1058494cdd8?q=80&w=600','MH12AB1234 — Exit Image')">
+                  <img src="https://images.unsplash.com/photo-1494976388531-d1058494cdd8?q=80&w=300" alt="Exit"/>
+                  <div class="img-timestamp">21-05-2025 16:45:30</div>
+                </div>
+              </td>
+              <td><div class="duration-text">07:30:07</div></td>
+              <td>Computer<br>Engineering</td>
+              <td>Car</td>
+              <td><button class="btn-view" title="View Details"><i class="bi bi-eye-fill"></i></button></td>
+            </tr>
+
+            <!-- Row 2 -->
+            <tr>
+              <td>2</td>
+              <td><a class="veh-num" href="#">MH12CD5678</a></td>
+              <td>
+                <div class="ow-name">Priya Patel</div>
+                <div class="ow-id">Emp ID: ST1023</div>
+                <div class="ow-phone">8765432109</div>
+              </td>
+              <td><div class="dt-date">21 May 2025</div><div class="dt-time">09:32:18 AM</div></td>
+              <td>
+                <div class="img-thumb" onclick="openModal('https://images.unsplash.com/photo-1558618666-fcd25c85cd64?q=80&w=600','MH12CD5678 — Entry Image')">
+                  <img src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?q=80&w=300" alt="Entry"/>
+                  <div class="img-timestamp">21-05-2025 09:32:18</div>
+                </div>
+              </td>
+              <td><div class="dt-date">21 May 2025</div><div class="dt-time">12:15:45 PM</div></td>
+              <td>
+                <div class="img-thumb" onclick="openModal('https://images.unsplash.com/photo-1609630875171-b1321377ee65?q=80&w=600','MH12CD5678 — Exit Image')">
+                  <img src="https://images.unsplash.com/photo-1609630875171-b1321377ee65?q=80&w=300" alt="Exit"/>
+                  <div class="img-timestamp">21-05-2025 12:15:45</div>
+                </div>
+              </td>
+              <td><div class="duration-text">02:43:27</div></td>
+              <td>Information<br>Technology</td>
+              <td>Scooter</td>
+              <td><button class="btn-view" title="View Details"><i class="bi bi-eye-fill"></i></button></td>
+            </tr>
+
+            <!-- Row 3 -->
+            <tr>
+              <td>3</td>
+              <td><a class="veh-num" href="#">MH12EF9012</a></td>
+              <td>
+                <div class="ow-name">Amit Singh</div>
+                <div class="ow-id">Roll No: 22ME033</div>
+                <div class="ow-phone">9022334455</div>
+              </td>
+              <td><div class="dt-date">21 May 2025</div><div class="dt-time">08:45:10 AM</div></td>
+              <td>
+                <div class="img-thumb" onclick="openModal('https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?q=80&w=600','MH12EF9012 — Entry Image')">
+                  <img src="https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?q=80&w=300" alt="Entry"/>
+                  <div class="img-timestamp">21-05-2025 08:45:10</div>
+                </div>
+              </td>
+              <td><div class="dt-date">21 May 2025</div><div class="dt-time">10:05:30 AM</div></td>
+              <td>
+                <div class="img-thumb" onclick="openModal('https://images.unsplash.com/photo-1580274455191-1c62238fa333?q=80&w=600','MH12EF9012 — Exit Image')">
+                  <img src="https://images.unsplash.com/photo-1580274455191-1c62238fa333?q=80&w=300" alt="Exit"/>
+                  <div class="img-timestamp">21-05-2025 10:05:30</div>
+                </div>
+              </td>
+              <td><div class="duration-text">01:20:20</div></td>
+              <td>Mechanical<br>Engineering</td>
+              <td>Car</td>
+              <td><button class="btn-view" title="View Details"><i class="bi bi-eye-fill"></i></button></td>
+            </tr>
+
+            <!-- Row 4 -->
+            <tr>
+              <td>4</td>
+              <td><a class="veh-num" href="#">MH12GH3456</a></td>
+              <td>
+                <div class="ow-name">Sneha Verma</div>
+                <div class="ow-id">Roll No: 21EC078</div>
+                <div class="ow-phone">9028765432</div>
+              </td>
+              <td><div class="dt-date">21 May 2025</div><div class="dt-time">09:30:05 AM</div></td>
+              <td>
+                <div class="img-thumb" onclick="openModal('https://images.unsplash.com/photo-1609630875171-b1321377ee65?q=80&w=600','MH12GH3456 — Entry Image')">
+                  <img src="https://images.unsplash.com/photo-1609630875171-b1321377ee65?q=80&w=300" alt="Entry"/>
+                  <div class="img-timestamp">21-05-2025 09:30:05</div>
+                </div>
+              </td>
+              <td><div class="dt-date">21 May 2025</div><div class="dt-time">01:10:50 PM</div></td>
+              <td>
+                <div class="img-thumb" onclick="openModal('https://images.unsplash.com/photo-1558618666-fcd25c85cd64?q=80&w=600','MH12GH3456 — Exit Image')">
+                  <img src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?q=80&w=300" alt="Exit"/>
+                  <div class="img-timestamp">21-05-2025 13:10:50</div>
+                </div>
+              </td>
+              <td><div class="duration-text">03:40:45</div></td>
+              <td>Electronics<br>Engineering</td>
+              <td>Scooter</td>
+              <td><button class="btn-view" title="View Details"><i class="bi bi-eye-fill"></i></button></td>
+            </tr>
+
+            <!-- Row 5 -->
+            <tr>
+              <td>5</td>
+              <td><a class="veh-num" href="#">MH12IJ7890</a></td>
+              <td>
+                <div class="ow-name">Vikram Mehta</div>
+                <div class="ow-id">Emp ID: ST1056</div>
+                <div class="ow-phone">9988776655</div>
+              </td>
+              <td><div class="dt-date">21 May 2025</div><div class="dt-time">10:10:22 AM</div></td>
+              <td>
+                <div class="img-thumb" onclick="openModal('https://images.unsplash.com/photo-1580274455191-1c62238fa333?q=80&w=600','MH12IJ7890 — Entry Image')">
+                  <img src="https://images.unsplash.com/photo-1580274455191-1c62238fa333?q=80&w=300" alt="Entry"/>
+                  <div class="img-timestamp">21-05-2025 10:10:22</div>
+                </div>
+              </td>
+              <td><div class="dt-date">21 May 2025</div><div class="dt-time">07:20:15 PM</div></td>
+              <td>
+                <div class="img-thumb" onclick="openModal('https://images.unsplash.com/photo-1494976388531-d1058494cdd8?q=80&w=600','MH12IJ7890 — Exit Image')">
+                  <img src="https://images.unsplash.com/photo-1494976388531-d1058494cdd8?q=80&w=300" alt="Exit"/>
+                  <div class="img-timestamp">21-05-2025 19:20:15</div>
+                </div>
+              </td>
+              <td><div class="duration-text">09:09:53</div></td>
+              <td>Civil<br>Engineering</td>
+              <td>Car</td>
+              <td><button class="btn-view" title="View Details"><i class="bi bi-eye-fill"></i></button></td>
+            </tr>
+
+            <!-- Row 6 -->
+            <tr>
+              <td>6</td>
+              <td><a class="veh-num" href="#">MH12KL4321</a></td>
+              <td>
+                <div class="ow-name">Karan Yadav</div>
+                <div class="ow-id">Emp ID: CE101</div>
+                <div class="ow-phone">7733552211</div>
+              </td>
+              <td><div class="dt-date">21 May 2025</div><div class="dt-time">08:20:41 AM</div></td>
+              <td>
+                <div class="img-thumb" onclick="openModal('https://images.unsplash.com/photo-1558618666-fcd25c85cd64?q=80&w=600','MH12KL4321 — Entry Image')">
+                  <img src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?q=80&w=300" alt="Entry"/>
+                  <div class="img-timestamp">21-05-2025 08:20:41</div>
+                </div>
+              </td>
+              <td><div class="dt-date">21 May 2025</div><div class="dt-time">09:05:59 AM</div></td>
+              <td>
+                <div class="img-thumb" onclick="openModal('https://images.unsplash.com/photo-1609630875171-b1321377ee65?q=80&w=600','MH12KL4321 — Exit Image')">
+                  <img src="https://images.unsplash.com/photo-1609630875171-b1321377ee65?q=80&w=300" alt="Exit"/>
+                  <div class="img-timestamp">21-05-2025 09:05:59</div>
+                </div>
+              </td>
+              <td><div class="duration-text">00:45:18</div></td>
+              <td>Computer<br>Engineering</td>
+              <td>Scooter</td>
+              <td><button class="btn-view" title="View Details"><i class="bi bi-eye-fill"></i></button></td>
+            </tr>
+
+            <!-- Row 7 — Still Inside -->
+            <tr>
+              <td>7</td>
+              <td><a class="veh-num" href="#">MH12MN5643</a></td>
+              <td>
+                <div class="ow-name">Neha Sharma</div>
+                <div class="ow-id">Roll No: ST2056</div>
+                <div class="ow-phone">9876541230</div>
+              </td>
+              <td><div class="dt-date">21 May 2025</div><div class="dt-time">10:25:30 AM</div></td>
+              <td>
+                <div class="img-thumb" onclick="openModal('https://images.unsplash.com/photo-1580274455191-1c62238fa333?q=80&w=600','MH12MN5643 — Entry Image')">
+                  <img src="https://images.unsplash.com/photo-1580274455191-1c62238fa333?q=80&w=300" alt="Entry"/>
+                  <div class="img-timestamp">21-05-2025 10:25:30</div>
+                </div>
+              </td>
+              <td><div class="dt-still">- (Still Inside)</div></td>
+              <td>
+                <div class="img-still-inside">
+                  <i class="bi bi-car-front-fill" style="font-size:18px;color:#16a34a;"></i>
+                  <span>Still Inside</span>
+                </div>
+              </td>
+              <td><span class="img-dash">-</span></td>
+              <td>Administration</td>
+              <td>Car</td>
+              <td><button class="btn-dash"><i class="bi bi-dash"></i></button></td>
+            </tr>
+
+          </tbody>
+        </table>
+      </div>
+
+      <!-- PAGINATION -->
+      <div class="pagination-wrap">
+        <span class="showing-text">Showing 1 to 7 of 810 entries</span>
+        <ul class="pagination">
+          <li><a class="page-btn" href="#"><i class="bi bi-chevron-left"></i></a></li>
+          <li><a class="page-btn active" href="#">1</a></li>
+          <li><a class="page-btn" href="#">2</a></li>
+          <li><a class="page-btn" href="#">3</a></li>
+          <li><span class="page-btn dots">...</span></li>
+          <li><a class="page-btn" href="#">116</a></li>
+          <li><a class="page-btn" href="#"><i class="bi bi-chevron-right"></i></a></li>
+        </ul>
+      </div>
+    </div>
+
+  </div><!-- end page body -->
+  <div class="page-footer">© 2025 Vehicle Entry System. All Rights Reserved.</div>
+</div>
+
+<!-- IMAGE MODAL -->
+<div class="img-modal-overlay" id="imgModal" onclick="closeModal(event)">
+  <div class="img-modal-box">
+    <button class="img-modal-close" onclick="closeModalBtn()"><i class="bi bi-x-lg"></i></button>
+    <div class="img-modal-title" id="modalTitle"></div>
+    <img id="modalImg" src="" alt="Vehicle Image"/>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // Clock
+  function updateClock(){
+    const now=new Date();
+    document.getElementById('topDate').textContent=now.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+    let h=now.getHours(),m=now.getMinutes(),s=now.getSeconds(),ap=h>=12?'PM':'AM';
+    h=h%12||12;
+    document.getElementById('topTime').textContent=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+' '+ap;
+  }
+  updateClock(); setInterval(updateClock,1000);
+
+  // Image modal
+  function openModal(src, title){
+    document.getElementById('modalImg').src = src;
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('imgModal').classList.add('show');
+  }
+  function closeModalBtn(){
+    document.getElementById('imgModal').classList.remove('show');
+  }
+  function closeModal(e){
+    if(e.target === document.getElementById('imgModal')) closeModalBtn();
+  }
+
+  // Pagination
+  document.querySelectorAll('.page-btn:not(.dots)').forEach(function(btn){
+    btn.addEventListener('click',function(e){
+      e.preventDefault();
+      document.querySelectorAll('.page-btn').forEach(b=>b.classList.remove('active'));
+      this.classList.add('active');
+    });
+  });
+</script>
+</body>
+</html>

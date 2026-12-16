@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Blacklisted Vehicles - Vehicle Entry System</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:"Poppins",sans-serif; background:#f5f7fb; overflow-x:hidden; }
+
+    /* SIDEBAR */
+    .sidebar { width:230px; min-height:100vh; background:#0d1b3e; position:fixed; top:0; left:0; display:flex; flex-direction:column; z-index:100; }
+    .sb-brand { padding:20px 20px 16px; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; gap:12px; }
+    .sb-brand-icon { width:44px; height:44px; background:rgba(255,255,255,0.1); border-radius:12px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .sb-brand-icon svg { width:26px; height:26px; }
+    .sb-brand-text h6 { color:#fff; font-size:13px; font-weight:700; margin:0 0 2px; line-height:1.2; }
+    .sb-brand-text span { color:rgba(255,255,255,0.5); font-size:10.5px; }
+    .sb-nav { padding:16px 12px; flex:1; }
+    .sb-nav a { display:flex; align-items:center; gap:12px; padding:11px 14px; border-radius:10px; color:rgba(255,255,255,0.65); font-size:13.5px; font-weight:500; text-decoration:none; margin-bottom:2px; transition:all 0.2s; }
+    .sb-nav a:hover { background:rgba(255,255,255,0.08); color:#fff; }
+    .sb-nav a.active { background:#2563eb; color:#fff; font-weight:600; }
+    .sb-nav a i { font-size:17px; width:20px; text-align:center; }
+    .sb-footer { padding:20px; border-top:1px solid rgba(255,255,255,0.08); text-align:center; }
+    .sb-footer-icon { width:56px; height:56px; margin:0 auto 10px; background:rgba(255,255,255,0.08); border-radius:50%; display:flex; align-items:center; justify-content:center; }
+    .sb-footer-icon svg { width:32px; height:32px; }
+    .sb-footer h6 { color:#fff; font-size:13px; font-weight:700; margin-bottom:2px; }
+    .sb-footer span { color:rgba(255,255,255,0.5); font-size:11px; }
+
+    /* MAIN */
+    .main-content { margin-left:230px; min-height:100vh; display:flex; flex-direction:column; }
+
+    /* TOPBAR */
+    .topbar { background:#fff; border-bottom:1px solid #e9ecef; padding:0 28px; height:68px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:99; }
+    .topbar-left { display:flex; align-items:center; gap:16px; }
+    .hamburger { background:none; border:none; cursor:pointer; font-size:20px; color:#6b7280; padding:0; }
+    .topbar-title h5 { font-size:17px; font-weight:700; color:#111827; margin:0 0 2px; }
+    .topbar-title span { font-size:12px; color:#9ca3af; }
+    .topbar-right { display:flex; align-items:center; gap:20px; }
+    .topbar-date,.topbar-time { display:flex; align-items:center; gap:6px; font-size:13px; color:#374151; font-weight:500; }
+    .topbar-date i,.topbar-time i { color:#6b7280; font-size:15px; }
+    .notif-btn { position:relative; background:none; border:none; cursor:pointer; font-size:20px; color:#6b7280; padding:4px; }
+    .notif-badge { position:absolute; top:-2px; right:-2px; width:18px; height:18px; border-radius:50%; background:#ef4444; color:#fff; font-size:10px; font-weight:700; display:flex; align-items:center; justify-content:center; border:2px solid #fff; }
+    .admin-btn { display:flex; align-items:center; gap:8px; background:none; border:none; cursor:pointer; font-size:13.5px; font-weight:600; color:#374151; }
+    .admin-avatar { width:36px; height:36px; border-radius:50%; background:#e5e7eb; display:flex; align-items:center; justify-content:center; }
+
+    /* PAGE BODY */
+    .page-body { padding:24px 28px; flex:1; }
+
+    /* FILTER SECTION */
+    .filter-section { background:#fff; border-radius:16px; box-shadow:0 1px 8px rgba(0,0,0,0.06); padding:20px 24px 18px; margin-bottom:20px; }
+    .filter-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+    .filter-top h6 { font-size:15px; font-weight:700; color:#111827; margin:0; }
+    .btn-add-blacklist { display:inline-flex; align-items:center; gap:8px; padding:0 20px; height:42px; background:#2563eb; color:#fff; border:none; border-radius:10px; font-family:"Poppins",sans-serif; font-size:13.5px; font-weight:600; cursor:pointer; transition:background 0.2s; box-shadow:0 3px 10px rgba(37,99,235,0.3); text-decoration:none; }
+    .btn-add-blacklist:hover { background:#1d4ed8; color:#fff; }
+
+    .filter-row { display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; }
+    .filter-group { display:flex; flex-direction:column; gap:6px; flex:1; min-width:140px; }
+    .filter-group label { font-size:12px; font-weight:600; color:#374151; }
+
+    /* search */
+    .search-wrap { position:relative; flex:1.5; min-width:200px; }
+    .search-wrap input { width:100%; height:42px; border:1.5px solid #e2e8f0; border-radius:10px; padding:0 40px 0 13px; font-family:"Poppins",sans-serif; font-size:13px; color:#374151; outline:none; transition:border-color 0.2s; }
+    .search-wrap input::placeholder { color:#c4cdd6; }
+    .search-wrap input:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.1); }
+    .search-wrap i { position:absolute; right:13px; top:50%; transform:translateY(-50%); color:#9ca3af; font-size:15px; }
+
+    .f-select { width:100%; height:42px; border:1.5px solid #e2e8f0; border-radius:10px; padding:0 32px 0 12px; font-family:"Poppins",sans-serif; font-size:13px; color:#374151; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E") no-repeat right 12px center; -webkit-appearance:none; appearance:none; outline:none; cursor:pointer; transition:border-color 0.2s; }
+    .f-select:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.1); }
+
+    /* date */
+    .date-wrap { position:relative; }
+    .date-wrap input { width:100%; height:42px; border:1.5px solid #e2e8f0; border-radius:10px; padding:0 12px 0 36px; font-family:"Poppins",sans-serif; font-size:13px; color:#374151; outline:none; background:#fff; cursor:pointer; transition:border-color 0.2s; }
+    .date-wrap input:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.1); }
+    .date-wrap input::placeholder { color:#c4cdd6; }
+    .date-wrap i { position:absolute; left:11px; top:50%; transform:translateY(-50%); color:#9ca3af; font-size:14px; pointer-events:none; }
+
+    .filter-actions { display:flex; gap:8px; align-items:flex-end; flex-shrink:0; }
+    .btn-reset { display:inline-flex; align-items:center; gap:6px; padding:0 16px; height:42px; background:#fff; border:1.5px solid #e2e8f0; border-radius:10px; font-family:"Poppins",sans-serif; font-size:13px; font-weight:600; color:#374151; cursor:pointer; transition:all 0.2s; }
+    .btn-reset:hover { background:#f9fafb; }
+    .btn-apply { display:inline-flex; align-items:center; gap:6px; padding:0 18px; height:42px; background:#2563eb; border:none; border-radius:10px; font-family:"Poppins",sans-serif; font-size:13px; font-weight:600; color:#fff; cursor:pointer; box-shadow:0 3px 10px rgba(37,99,235,0.3); transition:background 0.2s; }
+    .btn-apply:hover { background:#1d4ed8; }
+
+    /* STAT CARDS */
+    .stat-row { display:flex; gap:14px; margin-bottom:20px; flex-wrap:wrap; }
+    .stat-card { background:#fff; border-radius:14px; box-shadow:0 1px 8px rgba(0,0,0,0.06); padding:18px 20px; display:flex; align-items:center; gap:14px; flex:1; min-width:150px; }
+    .stat-icon { width:52px; height:52px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:24px; color:#fff; flex-shrink:0; }
+    .stat-icon.blue   { background:#3b82f6; }
+    .stat-icon.red    { background:#ef4444; }
+    .stat-icon.orange { background:#f97316; }
+    .stat-icon.purple { background:#a855f7; }
+    .stat-icon.green  { background:#22c55e; }
+    .stat-info .stat-label { font-size:12px; color:#6b7280; font-weight:500; margin-bottom:2px; }
+    .stat-info .stat-num   { font-size:26px; font-weight:800; color:#111827; line-height:1.1; }
+    .stat-info .stat-sub   { font-size:11.5px; margin-top:3px; }
+    .stat-info .stat-sub .up   { color:#22c55e; font-weight:600; }
+    .stat-info .stat-sub .gray { color:#9ca3af; }
+    .stat-info .stat-sub .note { color:#6b7280; font-size:11px; }
+
+    /* TABLE CARD */
+    .table-card { background:#fff; border-radius:16px; box-shadow:0 1px 8px rgba(0,0,0,0.06); overflow:hidden; }
+    .table-header { padding:16px 22px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+    .table-header h6 { font-size:15px; font-weight:700; color:#111827; margin:0; }
+    .table-header-right { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+    .total-badge { font-size:13px; color:#6b7280; font-weight:500; }
+    .total-badge span { color:#111827; font-weight:700; }
+    .btn-export { display:inline-flex; align-items:center; gap:6px; padding:0 14px; height:36px; border-radius:8px; font-family:"Poppins",sans-serif; font-size:12.5px; font-weight:600; cursor:pointer; transition:all 0.2s; text-decoration:none; border:none; }
+    .btn-excel { background:#f0fdf4; color:#16a34a; border:1.5px solid #bbf7d0; }
+    .btn-excel:hover { background:#dcfce7; }
+    .btn-pdf   { background:#fef2f2; color:#dc2626; border:1.5px solid #fecaca; }
+    .btn-pdf:hover { background:#fee2e2; }
+
+    /* TABLE */
+    .bl-table { width:100%; border-collapse:collapse; }
+    .bl-table thead tr { background:#f9fafb; }
+    .bl-table th { font-size:12px; font-weight:600; color:#6b7280; padding:12px 14px; text-align:left; border-bottom:1px solid #f3f4f6; white-space:nowrap; }
+    .bl-table td { padding:14px 14px; border-bottom:1px solid #f9fafb; vertical-align:middle; font-size:13px; color:#374151; }
+    .bl-table tr:last-child td { border-bottom:none; }
+    .bl-table tr:hover td { background:#fafbff; }
+
+    /* vehicle details cell */
+    .veh-icon-cell { color:#6b7280; font-size:18px; }
+    .veh-num  { font-size:13.5px; font-weight:700; color:#111827; margin-bottom:2px; }
+    .veh-model { font-size:12px; color:#6b7280; }
+
+    /* owner details */
+    .ow-avatar { width:38px; height:38px; border-radius:50%; background:#e5e7eb; overflow:hidden; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .ow-avatar img { width:100%; height:100%; object-fit:cover; }
+    .ow-name  { font-size:13px; font-weight:600; color:#111827; margin-bottom:1px; }
+    .ow-phone { font-size:12px; color:#6b7280; }
+
+    /* reason */
+    .reason-text { font-size:13px; color:#374151; font-weight:500; }
+
+    /* blacklisted on */
+    .bl-date { font-size:12.5px; color:#374151; font-weight:500; }
+    .bl-time { font-size:12px; color:#6b7280; }
+
+    /* status badges */
+    .status-active  { display:inline-block; padding:4px 14px; border-radius:20px; background:#fef2f2; color:#dc2626; font-size:12px; font-weight:600; }
+    .status-expired { display:inline-block; padding:4px 14px; border-radius:20px; background:#fff7ed; color:#b45309; font-size:12px; font-weight:600; }
+
+    /* action */
+    .action-wrap { display:flex; align-items:center; gap:6px; }
+    .btn-view { background:none; border:1.5px solid #e2e8f0; border-radius:8px; width:34px; height:34px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:#2563eb; font-size:15px; transition:all 0.2s; }
+    .btn-view:hover { background:#eff6ff; border-color:#93c5fd; }
+    .btn-del  { background:none; border:1.5px solid #e2e8f0; border-radius:8px; width:34px; height:34px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:#ef4444; font-size:15px; transition:all 0.2s; }
+    .btn-del:hover  { background:#fef2f2; border-color:#fca5a5; }
+
+    /* PAGINATION */
+    .pagination-wrap { padding:14px 20px; display:flex; align-items:center; justify-content:space-between; border-top:1px solid #f3f4f6; flex-wrap:wrap; gap:10px; }
+    .showing-text { font-size:13px; color:#6b7280; }
+    .pagination { display:flex; gap:6px; align-items:center; list-style:none; margin:0; padding:0; }
+    .page-btn { width:34px; height:34px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:600; cursor:pointer; border:1.5px solid #e2e8f0; background:#fff; color:#374151; transition:all 0.2s; text-decoration:none; }
+    .page-btn:hover { background:#f3f4f6; }
+    .page-btn.active { background:#2563eb; color:#fff; border-color:#2563eb; }
+    .page-btn.dots { border:none; background:none; cursor:default; color:#9ca3af; }
+
+    /* ADD TO BLACKLIST MODAL */
+    .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:9999; align-items:center; justify-content:center; }
+    .modal-overlay.show { display:flex; }
+    .modal-box { background:#fff; border-radius:20px; padding:28px; max-width:500px; width:90%; box-shadow:0 20px 60px rgba(0,0,0,0.15); }
+    .modal-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
+    .modal-header h5 { font-size:16px; font-weight:700; color:#111827; margin:0; }
+    .modal-close { background:#f3f4f6; border:none; border-radius:50%; width:32px; height:32px; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:16px; color:#374151; }
+    .modal-close:hover { background:#e5e7eb; }
+    .m-label { font-size:13px; font-weight:600; color:#1f2937; margin-bottom:7px; display:block; }
+    .m-input { width:100%; height:44px; border:1.5px solid #e2e8f0; border-radius:10px; padding:0 13px; font-family:"Poppins",sans-serif; font-size:13.5px; color:#1f2937; outline:none; margin-bottom:16px; transition:border-color 0.2s; }
+    .m-input:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.1); }
+    .m-textarea { width:100%; border:1.5px solid #e2e8f0; border-radius:10px; padding:12px 13px; font-family:"Poppins",sans-serif; font-size:13.5px; color:#1f2937; outline:none; resize:vertical; min-height:80px; margin-bottom:20px; transition:border-color 0.2s; }
+    .m-textarea:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.1); }
+    .modal-btns { display:flex; gap:10px; justify-content:flex-end; }
+    .btn-cancel { padding:0 20px; height:42px; background:#fff; border:1.5px solid #e2e8f0; border-radius:10px; font-family:"Poppins",sans-serif; font-size:13.5px; font-weight:600; color:#374151; cursor:pointer; }
+    .btn-blacklist { padding:0 20px; height:42px; background:#ef4444; border:none; border-radius:10px; font-family:"Poppins",sans-serif; font-size:13.5px; font-weight:600; color:#fff; cursor:pointer; box-shadow:0 3px 10px rgba(239,68,68,0.3); }
+
+    /* FOOTER */
+    .page-footer { text-align:center; padding:16px; font-size:12.5px; color:#9ca3af; border-top:1px solid #e9ecef; background:#fff; }
+
+    @media(max-width:991.98px){ .sidebar{transform:translateX(-100%); transition:transform 0.3s;} .sidebar.open{transform:translateX(0);} .main-content{margin-left:0;} }
+    @media(max-width:767px){ .page-body{padding:16px;} }
+  </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+  <div class="sb-brand">
+    <div class="sb-brand-icon">
+      <svg viewBox="0 0 32 32" fill="none"><path d="M16 3L4 8v10c0 7 5.5 13.5 12 15.5C22.5 31.5 28 25 28 18V8L16 3z" fill="rgba(59,130,246,0.3)" stroke="#3b82f6" stroke-width="1.5"/><rect x="7" y="16" width="18" height="9" rx="2.5" fill="white" opacity="0.9"/><path d="M9 16l2.5-5h9l2.5 5" fill="white" opacity="0.6"/><circle cx="11" cy="25" r="2.5" fill="#3b82f6"/><circle cx="21" cy="25" r="2.5" fill="#3b82f6"/></svg>
+    </div>
+    <div class="sb-brand-text"><h6>Vehicle Entry System</h6><span>ANPR Dashboard</span></div>
+  </div>
+  <nav class="sb-nav">
+    <a href="dashboard.html"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+    <a href="add_vehicle.html"><i class="bi bi-plus-circle"></i> Add Vehicle</a>
+    <a href="vehicles.html"><i class="bi bi-car-front"></i> Vehicles</a>
+    <a href="visitors.html"><i class="bi bi-people"></i> Visitors</a>
+    <a href="entry_exit_records.html"><i class="bi bi-arrow-left-right"></i> Entry / Exit Records</a>
+    <a href="reports.html"><i class="bi bi-file-earmark-bar-graph"></i> Reports</a>
+    <a href="analytics.html"><i class="bi bi-bar-chart-line"></i> Analytics</a>
+    <a href="blacklisted_vehicles.html" class="active"><i class="bi bi-shield-x"></i> Blacklisted Vehicles</a>
+    <a href="notifications.html"><i class="bi bi-bell"></i> Notifications</a>
+    <a href="settings.html"><i class="bi bi-gear"></i> Settings</a>
+    <a href="users.html"><i class="bi bi-person-circle"></i> Users</a>
+  </nav>
+  <div class="sb-footer">
+    <div class="sb-footer-icon">
+      <svg viewBox="0 0 40 40" fill="none"><path d="M20 4L6 10v12c0 8.5 6 16 14 18.5C28 38 34 30.5 34 22V10L20 4z" fill="rgba(59,130,246,0.2)" stroke="#3b82f6" stroke-width="1.5"/><rect x="9" y="21" width="22" height="11" rx="3" fill="#3b82f6" opacity="0.7"/><path d="M11 21l3.5-7h11l3.5 7" fill="#3b82f6" opacity="0.5"/><circle cx="14" cy="32" r="3" fill="white"/><circle cx="26" cy="32" r="3" fill="white"/></svg>
+    </div>
+    <h6>Your Company</h6><span>Smart &amp; Secure Campus</span>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="hamburger" onclick="document.getElementById('sidebar').classList.toggle('open')"><i class="bi bi-list"></i></button>
+      <div class="topbar-title">
+        <h5>Blacklisted Vehicles</h5>
+        <span>Dashboard &gt; Blacklisted Vehicles</span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-date"><i class="bi bi-calendar3"></i><span id="topDate"></span></div>
+      <div class="topbar-time"><i class="bi bi-clock"></i><span id="topTime"></span></div>
+      <button class="notif-btn" onclick="window.location.href='notifications.html'"><i class="bi bi-bell"></i><span class="notif-badge">3</span></button>
+      <button class="admin-btn">
+        <div class="admin-avatar"><i class="bi bi-person-fill" style="font-size:20px;color:#9ca3af;"></i></div>
+        Admin <i class="bi bi-chevron-down" style="font-size:11px;"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- PAGE BODY -->
+  <div class="page-body">
+
+    <!-- FILTER SECTION -->
+    <div class="filter-section">
+      <div class="filter-top">
+        <h6>Filter Blacklisted Vehicles</h6>
+        <button class="btn-add-blacklist" onclick="document.getElementById('addModal').classList.add('show')">
+          <i class="bi bi-plus-lg"></i> Add Vehicle to Blacklist
+        </button>
+      </div>
+      <div class="filter-row">
+        <!-- Search -->
+        <div class="filter-group" style="flex:1.5;">
+          <label>Search Vehicle</label>
+          <div class="search-wrap">
+            <input type="text" placeholder="Search by vehicle no. or owner nam..."/>
+            <i class="bi bi-search"></i>
+          </div>
+        </div>
+        <!-- Department -->
+        <div class="filter-group">
+          <label>Department</label>
+          <select class="f-select">
+            <option>All Departments</option>
+            <option>Computer Engineering</option>
+            <option>Information Technology</option>
+            <option>Mechanical Engineering</option>
+            <option>Electronics Engineering</option>
+            <option>Civil Engineering</option>
+            <option>Administration</option>
+          </select>
+        </div>
+        <!-- Vehicle Type -->
+        <div class="filter-group">
+          <label>Vehicle Type</label>
+          <select class="f-select">
+            <option>All Types</option>
+            <option>Car</option>
+            <option>Scooter</option>
+            <option>Bike</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <!-- Blacklisted On -->
+        <div class="filter-group" style="min-width:140px;">
+          <label>Blacklisted On</label>
+          <div class="date-wrap">
+            <i class="bi bi-calendar3"></i>
+            <input type="date" placeholder="Select Date"/>
+          </div>
+        </div>
+        <!-- Reason -->
+        <div class="filter-group">
+          <label>Reason</label>
+          <select class="f-select">
+            <option>All Reasons</option>
+            <option>Unauthorized Parking</option>
+            <option>No Valid Access</option>
+            <option>Multiple Rule Violations</option>
+            <option>Unauthorized Access</option>
+            <option>Blacklist Violation</option>
+            <option>Security Concern</option>
+            <option>No Parking Permit</option>
+          </select>
+        </div>
+        <!-- Status -->
+        <div class="filter-group" style="min-width:120px;">
+          <label>Status</label>
+          <select class="f-select">
+            <option>All Status</option>
+            <option>Active</option>
+            <option>Expired</option>
+          </select>
+        </div>
+        <!-- Buttons -->
+        <div class="filter-actions">
+          <button class="btn-reset"><i class="bi bi-arrow-counterclockwise"></i> Reset</button>
+          <button class="btn-apply"><i class="bi bi-funnel-fill"></i> Apply Filters</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STAT CARDS -->
+    <div class="stat-row">
+      <div class="stat-card">
+        <div class="stat-icon blue"><i class="bi bi-shield-x"></i></div>
+        <div class="stat-info">
+          <div class="stat-label">Total Blacklisted</div>
+          <div class="stat-num">42</div>
+          <div class="stat-sub"><span class="up">↑ 12%</span> <span class="gray">from last 30 days</span></div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon red"><i class="bi bi-x-circle-fill"></i></div>
+        <div class="stat-info">
+          <div class="stat-label">Added This Month</div>
+          <div class="stat-num">8</div>
+          <div class="stat-sub"><span class="up">↑ 14%</span> <span class="gray">from last month</span></div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon orange"><i class="bi bi-calendar-fill"></i></div>
+        <div class="stat-info">
+          <div class="stat-label">Active</div>
+          <div class="stat-num">32</div>
+          <div class="stat-sub"><span class="note">Currently in blacklist</span></div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon purple"><i class="bi bi-clock-history"></i></div>
+        <div class="stat-info">
+          <div class="stat-label">Expired</div>
+          <div class="stat-num">10</div>
+          <div class="stat-sub"><span class="note">Blacklist expired</span></div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green"><i class="bi bi-check-circle-fill"></i></div>
+        <div class="stat-info">
+          <div class="stat-label">Total Blacklisted</div>
+          <div class="stat-num">42</div>
+          <div class="stat-sub"><span class="note">All time</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TABLE CARD -->
+    <div class="table-card">
+      <div class="table-header">
+        <h6>Blacklisted Vehicles List</h6>
+        <div class="table-header-right">
+          <span class="total-badge">Total Blacklisted: <span>42</span></span>
+          <a href="#" class="btn-export btn-excel"><i class="bi bi-file-earmark-excel-fill"></i> Export Excel</a>
+          <a href="#" class="btn-export btn-pdf"><i class="bi bi-file-earmark-pdf-fill"></i> Export PDF</a>
+        </div>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table class="bl-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Vehicle Details</th>
+              <th>Owner Details</th>
+              <th>Department</th>
+              <th>Vehicle Type</th>
+              <th>Reason</th>
+              <th>Blacklisted On</th>
+              <th>Blacklisted By</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+
+            <!-- Row 1 -->
+            <tr>
+              <td>1</td>
+              <td>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <i class="bi bi-car-front-fill veh-icon-cell"></i>
+                  <div>
+                    <div class="veh-num">MH12AB1234</div>
+                    <div class="veh-model">Toyota Innova</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div class="ow-avatar"><i class="bi bi-person-fill" style="font-size:18px;color:#9ca3af;"></i></div>
+                  <div>
+                    <div class="ow-name">Rahul Sharma</div>
+                    <div class="ow-phone">9876543210</div>
+                  </div>
+                </div>
+              </td>
+              <td>Computer<br>Engineering</td>
+              <td>Car</td>
+              <td><span class="reason-text">Unauthorized Parking</span></td>
+              <td><div class="bl-date">21 May 2025</div><div class="bl-time">09:15 AM</div></td>
+              <td>Admin</td>
+              <td><span class="status-active">Active</span></td>
+              <td>
+                <div class="action-wrap">
+                  <button class="btn-view" title="View"><i class="bi bi-eye-fill"></i></button>
+                  <button class="btn-del"  title="Delete"><i class="bi bi-trash-fill"></i></button>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 2 -->
+            <tr>
+              <td>2</td>
+              <td>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <i class="bi bi-car-front-fill veh-icon-cell"></i>
+                  <div>
+                    <div class="veh-num">MH12CD5678</div>
+                    <div class="veh-model">Honda City</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div class="ow-avatar"><i class="bi bi-person-fill" style="font-size:18px;color:#9ca3af;"></i></div>
+                  <div>
+                    <div class="ow-name">Neha Patel</div>
+                    <div class="ow-phone">8765432109</div>
+                  </div>
+                </div>
+              </td>
+              <td>Information<br>Technology</td>
+              <td>Car</td>
+              <td><span class="reason-text">No Valid Access</span></td>
+              <td><div class="bl-date">20 May 2025</div><div class="bl-time">04:32 PM</div></td>
+              <td>Admin</td>
+              <td><span class="status-active">Active</span></td>
+              <td>
+                <div class="action-wrap">
+                  <button class="btn-view" title="View"><i class="bi bi-eye-fill"></i></button>
+                  <button class="btn-del"  title="Delete"><i class="bi bi-trash-fill"></i></button>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 3 -->
+            <tr>
+              <td>3</td>
+              <td>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <i class="bi bi-car-front-fill veh-icon-cell"></i>
+                  <div>
+                    <div class="veh-num">MH12EF9012</div>
+                    <div class="veh-model">Maruti Swift</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div class="ow-avatar"><i class="bi bi-person-fill" style="font-size:18px;color:#9ca3af;"></i></div>
+                  <div>
+                    <div class="ow-name">Amit Singh</div>
+                    <div class="ow-phone">9922334455</div>
+                  </div>
+                </div>
+              </td>
+              <td>Mechanical<br>Engineering</td>
+              <td>Car</td>
+              <td><span class="reason-text">Multiple Rule Violations</span></td>
+              <td><div class="bl-date">19 May 2025</div><div class="bl-time">11:05 AM</div></td>
+              <td>Admin</td>
+              <td><span class="status-active">Active</span></td>
+              <td>
+                <div class="action-wrap">
+                  <button class="btn-view" title="View"><i class="bi bi-eye-fill"></i></button>
+                  <button class="btn-del"  title="Delete"><i class="bi bi-trash-fill"></i></button>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 4 -->
+            <tr>
+              <td>4</td>
+              <td>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <i class="bi bi-scooter veh-icon-cell"></i>
+                  <div>
+                    <div class="veh-num">MH12GH3456</div>
+                    <div class="veh-model">TVS Jupiter ZX</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div class="ow-avatar"><i class="bi bi-person-fill" style="font-size:18px;color:#9ca3af;"></i></div>
+                  <div>
+                    <div class="ow-name">Sneha Verma</div>
+                    <div class="ow-phone">9028765432</div>
+                  </div>
+                </div>
+              </td>
+              <td>Electronics<br>Engineering</td>
+              <td>Scooter</td>
+              <td><span class="reason-text">Unauthorized Access</span></td>
+              <td><div class="bl-date">18 May 2025</div><div class="bl-time">02:20 PM</div></td>
+              <td>Admin</td>
+              <td><span class="status-expired">Expired</span></td>
+              <td>
+                <div class="action-wrap">
+                  <button class="btn-view" title="View"><i class="bi bi-eye-fill"></i></button>
+                  <button class="btn-del"  title="Delete"><i class="bi bi-trash-fill"></i></button>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 5 -->
+            <tr>
+              <td>5</td>
+              <td>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <i class="bi bi-car-front-fill veh-icon-cell"></i>
+                  <div>
+                    <div class="veh-num">MH12IJ7890</div>
+                    <div class="veh-model">Hyundai i20</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div class="ow-avatar"><i class="bi bi-person-fill" style="font-size:18px;color:#9ca3af;"></i></div>
+                  <div>
+                    <div class="ow-name">Vikram Mehta</div>
+                    <div class="ow-phone">9988776655</div>
+                  </div>
+                </div>
+              </td>
+              <td>Civil<br>Engineering</td>
+              <td>Car</td>
+              <td><span class="reason-text">Blacklist Violation</span></td>
+              <td><div class="bl-date">15 May 2025</div><div class="bl-time">10:10 AM</div></td>
+              <td>Admin</td>
+              <td><span class="status-active">Active</span></td>
+              <td>
+                <div class="action-wrap">
+                  <button class="btn-view" title="View"><i class="bi bi-eye-fill"></i></button>
+                  <button class="btn-del"  title="Delete"><i class="bi bi-trash-fill"></i></button>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 6 -->
+            <tr>
+              <td>6</td>
+              <td>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <i class="bi bi-scooter veh-icon-cell"></i>
+                  <div>
+                    <div class="veh-num">MH12KL4321</div>
+                    <div class="veh-model">Honda Activa 6G</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div class="ow-avatar"><i class="bi bi-person-fill" style="font-size:18px;color:#9ca3af;"></i></div>
+                  <div>
+                    <div class="ow-name">Karan Yadav</div>
+                    <div class="ow-phone">7733552211</div>
+                  </div>
+                </div>
+              </td>
+              <td>Administration</td>
+              <td>Scooter</td>
+              <td><span class="reason-text">Security Concern</span></td>
+              <td><div class="bl-date">10 May 2025</div><div class="bl-time">05:45 PM</div></td>
+              <td>Admin</td>
+              <td><span class="status-expired">Expired</span></td>
+              <td>
+                <div class="action-wrap">
+                  <button class="btn-view" title="View"><i class="bi bi-eye-fill"></i></button>
+                  <button class="btn-del"  title="Delete"><i class="bi bi-trash-fill"></i></button>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 7 -->
+            <tr>
+              <td>7</td>
+              <td>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <i class="bi bi-car-front-fill veh-icon-cell"></i>
+                  <div>
+                    <div class="veh-num">MH12MN6543</div>
+                    <div class="veh-model">Kia Seltos</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div class="ow-avatar"><i class="bi bi-person-fill" style="font-size:18px;color:#9ca3af;"></i></div>
+                  <div>
+                    <div class="ow-name">Pooja Shah</div>
+                    <div class="ow-phone">8899776655</div>
+                  </div>
+                </div>
+              </td>
+              <td>Information<br>Technology</td>
+              <td>Car</td>
+              <td><span class="reason-text">No Parking Permit</span></td>
+              <td><div class="bl-date">08 May 2025</div><div class="bl-time">03:30 PM</div></td>
+              <td>Admin</td>
+              <td><span class="status-active">Active</span></td>
+              <td>
+                <div class="action-wrap">
+                  <button class="btn-view" title="View"><i class="bi bi-eye-fill"></i></button>
+                  <button class="btn-del"  title="Delete"><i class="bi bi-trash-fill"></i></button>
+                </div>
+              </td>
+            </tr>
+
+          </tbody>
+        </table>
+      </div>
+
+      <!-- PAGINATION -->
+      <div class="pagination-wrap">
+        <span class="showing-text">Showing 1 to 7 of 42 entries</span>
+        <ul class="pagination">
+          <li><a class="page-btn" href="#"><i class="bi bi-chevron-left"></i></a></li>
+          <li><a class="page-btn active" href="#">1</a></li>
+          <li><a class="page-btn" href="#">2</a></li>
+          <li><a class="page-btn" href="#">3</a></li>
+          <li><span class="page-btn dots">...</span></li>
+          <li><a class="page-btn" href="#">6</a></li>
+          <li><a class="page-btn" href="#"><i class="bi bi-chevron-right"></i></a></li>
+        </ul>
+      </div>
+    </div>
+
+  </div><!-- end page body -->
+  <div class="page-footer">© 2025 Vehicle Entry System. All Rights Reserved.</div>
+</div>
+
+<!-- ADD TO BLACKLIST MODAL -->
+<div class="modal-overlay" id="addModal" onclick="closeModal(event)">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h5><i class="bi bi-shield-x me-2 text-danger"></i>Add Vehicle to Blacklist</h5>
+      <button class="modal-close" onclick="document.getElementById('addModal').classList.remove('show')"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <label class="m-label">Vehicle Number <span style="color:#ef4444;">*</span></label>
+    <input type="text" class="m-input" placeholder="e.g. MH12AB1234" style="text-transform:uppercase;"/>
+    <label class="m-label">Owner Name</label>
+    <input type="text" class="m-input" placeholder="Enter owner name"/>
+    <label class="m-label">Mobile Number</label>
+    <input type="text" class="m-input" placeholder="Enter mobile number"/>
+    <label class="m-label">Reason <span style="color:#ef4444;">*</span></label>
+    <textarea class="m-textarea" placeholder="Enter reason for blacklisting..."></textarea>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="document.getElementById('addModal').classList.remove('show')">Cancel</button>
+      <button class="btn-blacklist"><i class="bi bi-shield-x me-1"></i> Add to Blacklist</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  function updateClock(){
+    const now=new Date();
+    document.getElementById('topDate').textContent=now.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+    let h=now.getHours(),m=now.getMinutes(),s=now.getSeconds(),ap=h>=12?'PM':'AM';
+    h=h%12||12;
+    document.getElementById('topTime').textContent=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+' '+ap;
+  }
+  updateClock(); setInterval(updateClock,1000);
+
+  function closeModal(e){
+    if(e.target===document.getElementById('addModal'))
+      document.getElementById('addModal').classList.remove('show');
+  }
+
+  document.querySelectorAll('.page-btn:not(.dots)').forEach(function(btn){
+    btn.addEventListener('click',function(e){
+      e.preventDefault();
+      document.querySelectorAll('.page-btn').forEach(b=>b.classList.remove('active'));
+      this.classList.add('active');
+    });
+  });
+</script>
+</body>
+</html>
