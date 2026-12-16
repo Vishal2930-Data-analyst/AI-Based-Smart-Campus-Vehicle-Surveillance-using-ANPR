@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Entry / Exit Records - Vehicle Entry System</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:"Poppins",sans-serif; background:#f5f7fb; overflow-x:hidden; }
+    .sidebar { width:230px; min-height:100vh; background:#0d1b3e; position:fixed; top:0; left:0; display:flex; flex-direction:column; z-index:100; }
+    .sb-brand { padding:20px 20px 16px; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; gap:12px; }
+    .sb-brand-icon { width:44px; height:44px; background:rgba(255,255,255,0.1); border-radius:12px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .sb-brand-icon svg { width:26px; height:26px; }
+    .sb-brand-text h6 { color:#fff; font-size:13px; font-weight:700; margin:0 0 2px; line-height:1.2; }
+    .sb-brand-text span { color:rgba(255,255,255,0.5); font-size:10.5px; }
+    .sb-nav { padding:16px 12px; flex:1; }
+    .sb-nav a { display:flex; align-items:center; gap:12px; padding:11px 14px; border-radius:10px; color:rgba(255,255,255,0.65); font-size:13.5px; font-weight:500; text-decoration:none; margin-bottom:2px; transition:all 0.2s; }
+    .sb-nav a:hover { background:rgba(255,255,255,0.08); color:#fff; }
+    .sb-nav a.active { background:#2563eb; color:#fff; font-weight:600; }
+    .sb-nav a i { font-size:17px; width:20px; text-align:center; }
+    .sb-footer { padding:20px; border-top:1px solid rgba(255,255,255,0.08); text-align:center; }
+    .sb-footer-icon { width:56px; height:56px; margin:0 auto 10px; background:rgba(255,255,255,0.08); border-radius:50%; display:flex; align-items:center; justify-content:center; }
+    .sb-footer-icon svg { width:32px; height:32px; }
+    .sb-footer h6 { color:#fff; font-size:13px; font-weight:700; margin-bottom:2px; }
+    .sb-footer span { color:rgba(255,255,255,0.5); font-size:11px; }
+    .main-content { margin-left:230px; min-height:100vh; display:flex; flex-direction:column; }
+    .topbar { background:#fff; border-bottom:1px solid #e9ecef; padding:0 28px; height:68px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:99; }
+    .topbar-left { display:flex; align-items:center; gap:16px; }
+    .hamburger { background:none; border:none; cursor:pointer; font-size:20px; color:#6b7280; padding:0; }
+    .topbar-title h5 { font-size:17px; font-weight:700; color:#111827; margin:0 0 2px; }
+    .topbar-title span { font-size:12px; color:#9ca3af; }
+    .topbar-right { display:flex; align-items:center; gap:20px; }
+    .topbar-date,.topbar-time { display:flex; align-items:center; gap:6px; font-size:13px; color:#374151; font-weight:500; }
+    .topbar-date i,.topbar-time i { color:#6b7280; font-size:15px; }
+    .notif-btn { position:relative; background:none; border:none; cursor:pointer; font-size:20px; color:#6b7280; padding:4px; }
+    .notif-badge { position:absolute; top:-2px; right:-2px; width:18px; height:18px; border-radius:50%; background:#ef4444; color:#fff; font-size:10px; font-weight:700; display:flex; align-items:center; justify-content:center; border:2px solid #fff; }
+    .admin-btn { display:flex; align-items:center; gap:8px; background:none; border:none; cursor:pointer; font-size:13.5px; font-weight:600; color:#374151; }
+    .admin-avatar { width:36px; height:36px; border-radius:50%; background:#e5e7eb; display:flex; align-items:center; justify-content:center; }
+    .page-body { padding:24px 28px; flex:1; }
+
+    /* STAT CARDS */
+    .stat-row { display:flex; gap:14px; margin-bottom:20px; flex-wrap:wrap; }
+    .stat-card { background:#fff; border-radius:14px; box-shadow:0 1px 8px rgba(0,0,0,0.06); padding:18px 20px; display:flex; align-items:center; gap:14px; flex:1; min-width:150px; }
+    .stat-icon { width:52px; height:52px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:24px; color:#fff; flex-shrink:0; }
+    .stat-icon.blue   { background:#3b82f6; }
+    .stat-icon.green  { background:#22c55e; }
+    .stat-icon.orange { background:#f97316; }
+    .stat-icon.purple { background:#a855f7; }
+    .stat-icon.teal   { background:#14b8a6; }
+    .stat-info .stat-label { font-size:12px; color:#6b7280; font-weight:500; margin-bottom:2px; }
+    .stat-info .stat-num   { font-size:24px; font-weight:800; color:#111827; line-height:1.1; }
+    .stat-info .stat-sub   { font-size:11.5px; margin-top:3px; }
+    .stat-sub .up   { color:#22c55e; font-weight:600; }
+    .stat-sub .live { color:#22c55e; font-weight:600; }
+    .stat-sub .dot-live { display:inline-block; width:7px; height:7px; border-radius:50%; background:#22c55e; margin-right:4px; }
+    .stat-sub .gray { color:#9ca3af; }
+
+    /* FILTER SECTION */
+    .filter-section { background:#fff; border-radius:16px; box-shadow:0 1px 8px rgba(0,0,0,0.06); padding:20px 24px 16px; margin-bottom:20px; }
+    .filter-section h6 { font-size:15px; font-weight:700; color:#111827; margin:0 0 16px; }
+    .filter-row { display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; }
+    .filter-group { display:flex; flex-direction:column; gap:6px; }
+    .filter-group label { font-size:12px; font-weight:600; color:#374151; white-space:nowrap; }
+
+    /* date input with calendar icon */
+    .date-input-wrap { position:relative; display:flex; align-items:center; }
+    .date-input-wrap input[type=date] { height:40px; border:1.5px solid #e2e8f0; border-radius:10px; padding:0 32px 0 12px; font-family:"Poppins",sans-serif; font-size:13px; color:#374151; outline:none; background:#fff; cursor:pointer; min-width:140px; transition:border-color 0.2s; }
+    .date-input-wrap input[type=date]:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.1); }
+    .date-input-wrap i { position:absolute; right:10px; color:#9ca3af; font-size:14px; pointer-events:none; }
+
+    /* native select */
+    .f-select { height:40px; border:1.5px solid #e2e8f0; border-radius:10px; padding:0 32px 0 12px; font-family:"Poppins",sans-serif; font-size:13px; color:#374151; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E") no-repeat right 12px center; -webkit-appearance:none; appearance:none; outline:none; cursor:pointer; min-width:140px; transition:border-color 0.2s; }
+    .f-select:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.1); }
+
+    /* search input */
+    .search-input-wrap { position:relative; flex:1; min-width:200px; }
+    .search-input-wrap input { width:100%; height:40px; border:1.5px solid #e2e8f0; border-radius:10px; padding:0 36px 0 12px; font-family:"Poppins",sans-serif; font-size:13px; color:#374151; outline:none; transition:border-color 0.2s; background:#fff; }
+    .search-input-wrap input::placeholder { color:#c4cdd6; }
+    .search-input-wrap input:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.1); }
+    .search-input-wrap i { position:absolute; right:12px; top:50%; transform:translateY(-50%); color:#9ca3af; font-size:15px; }
+
+    /* filter action buttons */
+    .filter-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:14px; }
+    .btn-reset { display:inline-flex; align-items:center; gap:6px; padding:0 18px; height:40px; background:#fff; border:1.5px solid #e2e8f0; border-radius:10px; font-family:"Poppins",sans-serif; font-size:13px; font-weight:600; color:#374151; cursor:pointer; transition:all 0.2s; }
+    .btn-reset:hover { background:#f9fafb; }
+    .btn-apply { display:inline-flex; align-items:center; gap:6px; padding:0 22px; height:40px; background:#2563eb; border:none; border-radius:10px; font-family:"Poppins",sans-serif; font-size:13px; font-weight:700; color:#fff; cursor:pointer; box-shadow:0 3px 10px rgba(37,99,235,0.3); transition:background 0.2s; }
+    .btn-apply:hover { background:#1d4ed8; }
+
+    /* TABLE CARD */
+    .table-card { background:#fff; border-radius:16px; box-shadow:0 1px 8px rgba(0,0,0,0.06); overflow:hidden; }
+    .table-header { padding:16px 22px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #f3f4f6; flex-wrap:wrap; gap:10px; }
+    .table-header h6 { font-size:15px; font-weight:700; color:#111827; margin:0; }
+    .btn-export { display:inline-flex; align-items:center; gap:6px; padding:0 14px; height:36px; border-radius:8px; font-family:"Poppins",sans-serif; font-size:12.5px; font-weight:600; cursor:pointer; text-decoration:none; border:none; }
+    .btn-excel { background:#f0fdf4; color:#16a34a; border:1.5px solid #bbf7d0; }
+    .btn-excel:hover { background:#dcfce7; }
+    .btn-pdf   { background:#fef2f2; color:#dc2626; border:1.5px solid #fecaca; }
+    .btn-pdf:hover { background:#fee2e2; }
+
+    /* TABLE */
+    .records-table { width:100%; border-collapse:collapse; min-width:1200px; }
+    .records-table thead tr { background:#f9fafb; }
+    .records-table th { font-size:12px; font-weight:600; color:#6b7280; padding:12px 14px; text-align:left; border-bottom:1px solid #f3f4f6; white-space:nowrap; }
+    .records-table td { padding:12px 14px; border-bottom:1px solid #f9fafb; vertical-align:middle; font-size:13px; color:#374151; }
+    .records-table tr:last-child td { border-bottom:none; }
+    .records-table tr:hover td { background:#fafbff; }
+    .vnum-link { font-size:13.5px; font-weight:700; color:#2563eb; text-decoration:none; }
+    .vnum-link:hover { text-decoration:underline; }
+    .owner-name { font-size:13px; font-weight:700; color:#111827; margin-bottom:2px; }
+    .owner-sub  { font-size:12px; color:#6b7280; line-height:1.7; }
+    .img-stamp-wrap { position:relative; width:90px; height:62px; border-radius:8px; overflow:hidden; background:#1e293b; flex-shrink:0; }
+    .img-stamp-wrap img { width:100%; height:100%; object-fit:cover; display:block; }
+    .img-timestamp { position:absolute; bottom:0; left:0; right:0; background:rgba(0,0,0,0.65); color:#fff; font-size:9px; font-weight:600; padding:2px 4px; text-align:center; line-height:1.4; }
+    .img-no-image { width:90px; height:62px; border-radius:8px; background:#f3f4f6; border:1.5px dashed #d1d5db; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:3px; }
+    .img-no-image i { color:#d1d5db; font-size:18px; }
+    .img-no-image span { font-size:10px; color:#9ca3af; }
+    .still-inside-wrap { display:flex; flex-direction:column; align-items:center; justify-content:center; width:90px; height:62px; border-radius:8px; background:#f0fdf4; border:1.5px solid #bbf7d0; }
+    .still-inside-wrap i { font-size:22px; color:#22c55e; margin-bottom:2px; }
+    .still-inside-wrap span { font-size:10px; font-weight:700; color:#16a34a; }
+    .dur-val { font-size:13px; font-weight:700; color:#374151; }
+    .dur-na  { font-size:12px; color:#9ca3af; }
+    .btn-view { background:none; border:1.5px solid #e2e8f0; border-radius:8px; width:34px; height:34px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:#2563eb; font-size:15px; transition:all 0.2s; }
+    .btn-view:hover { background:#eff6ff; border-color:#93c5fd; }
+    .empty-row td { text-align:center; color:#9ca3af; padding:40px; font-size:13px; }
+
+    /* PAGINATION */
+    .pagination-wrap { padding:14px 20px; display:flex; align-items:center; justify-content:space-between; border-top:1px solid #f3f4f6; flex-wrap:wrap; gap:10px; }
+    .showing-text { font-size:13px; color:#6b7280; }
+    .pagination { display:flex; gap:5px; list-style:none; margin:0; padding:0; }
+    .page-btn { width:34px; height:34px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:600; cursor:pointer; border:1.5px solid #e2e8f0; background:#fff; color:#374151; transition:all 0.2s; text-decoration:none; }
+    .page-btn:hover { background:#f3f4f6; }
+    .page-btn.active { background:#2563eb; color:#fff; border-color:#2563eb; }
+    .page-btn.dots { border:none; background:none; cursor:default; color:#9ca3af; }
+    .page-footer { text-align:center; padding:16px; font-size:12.5px; color:#9ca3af; border-top:1px solid #e9ecef; background:#fff; }
+    @media(max-width:991.98px){ .sidebar{transform:translateX(-100%); transition:transform 0.3s;} .sidebar.open{transform:translateX(0);} .main-content{margin-left:0;} }
+  </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+  <div class="sb-brand">
+    <div class="sb-brand-icon">
+      <svg viewBox="0 0 32 32" fill="none"><path d="M16 3L4 8v10c0 7 5.5 13.5 12 15.5C22.5 31.5 28 25 28 18V8L16 3z" fill="rgba(59,130,246,0.3)" stroke="#3b82f6" stroke-width="1.5"/><rect x="7" y="16" width="18" height="9" rx="2.5" fill="white" opacity="0.9"/><path d="M9 16l2.5-5h9l2.5 5" fill="white" opacity="0.6"/><circle cx="11" cy="25" r="2.5" fill="#3b82f6"/><circle cx="21" cy="25" r="2.5" fill="#3b82f6"/></svg>
+    </div>
+    <div class="sb-brand-text"><h6>Vehicle Entry System</h6><span>ANPR Dashboard</span></div>
+  </div>
+  <nav class="sb-nav">
+    <a href="dashboard.html"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+    <a href="add_vehicle.html"><i class="bi bi-plus-circle"></i> Add Vehicle</a>
+    <a href="vehicles.html"><i class="bi bi-car-front"></i> Vehicles</a>
+    <a href="visitors.html"><i class="bi bi-people"></i> Visitors</a>
+    <a href="entry_exit_records.html" class="active"><i class="bi bi-arrow-left-right"></i> Entry / Exit Records</a>
+    <a href="reports.html"><i class="bi bi-file-earmark-bar-graph"></i> Reports</a>
+    <a href="analytics.html"><i class="bi bi-bar-chart-line"></i> Analytics</a>
+    <a href="blacklisted_vehicles.html"><i class="bi bi-shield-x"></i> Blacklisted Vehicles</a>
+    <a href="notifications.html"><i class="bi bi-bell"></i> Notifications</a>
+    <a href="settings.html"><i class="bi bi-gear"></i> Settings</a>
+    <a href="users.html"><i class="bi bi-person-circle"></i> Users</a>
+    <a href="anpr_gate.html"><i class="bi bi-person-circle"></i> ANPR Gate</a>
+  </nav>
+  <div class="sb-footer">
+    <div class="sb-footer-icon">
+      <svg viewBox="0 0 40 40" fill="none"><path d="M20 4L6 10v12c0 8.5 6 16 14 18.5C28 38 34 30.5 34 22V10L20 4z" fill="rgba(59,130,246,0.2)" stroke="#3b82f6" stroke-width="1.5"/><rect x="9" y="21" width="22" height="11" rx="3" fill="#3b82f6" opacity="0.7"/><path d="M11 21l3.5-7h11l3.5 7" fill="#3b82f6" opacity="0.5"/><circle cx="14" cy="32" r="3" fill="white"/><circle cx="26" cy="32" r="3" fill="white"/></svg>
+    </div>
+    <h6>Your Company</h6><span>Smart &amp; Secure Campus</span>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="hamburger" onclick="document.getElementById('sidebar').classList.toggle('open')"><i class="bi bi-list"></i></button>
+      <div class="topbar-title"><h5>Entry / Exit Records</h5><span>Dashboard &gt; Entry / Exit Records</span></div>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-date"><i class="bi bi-calendar3"></i><span id="topDate"></span></div>
+      <div class="topbar-time"><i class="bi bi-clock"></i><span id="topTime"></span></div>
+      <button class="notif-btn" onclick="window.location.href='notifications.html'"><i class="bi bi-bell"></i><span class="notif-badge">3</span></button>
+      <button class="admin-btn">
+        <div class="admin-avatar"><i class="bi bi-person-fill" style="font-size:20px;color:#9ca3af;"></i></div>
+        <span id="topUserName">Admin</span> <i class="bi bi-chevron-down" style="font-size:11px;"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="page-body">
+
+    <!-- 5 STAT CARDS -->
+    <div class="stat-row">
+      <div class="stat-card">
+        <div class="stat-icon blue"><i class="bi bi-box-arrow-in-right"></i></div>
+        <div class="stat-info">
+          <div class="stat-label">Total Entries</div>
+          <div class="stat-num" id="statTotalEntries">--</div>
+          <div class="stat-sub"><span class="up">↑ 18%</span> <span class="gray">from yesterday</span></div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green"><i class="bi bi-box-arrow-right"></i></div>
+        <div class="stat-info">
+          <div class="stat-label">Total Exits</div>
+          <div class="stat-num" id="statTotalExits">--</div>
+          <div class="stat-sub"><span class="up">↑ 16%</span> <span class="gray">from yesterday</span></div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon orange"><i class="bi bi-car-front-fill"></i></div>
+        <div class="stat-info">
+          <div class="stat-label">Currently Inside</div>
+          <div class="stat-num" id="statInsideNow">--</div>
+          <div class="stat-sub"><span class="dot-live"></span><span class="live">Live on campus</span></div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon purple"><i class="bi bi-clock-fill"></i></div>
+        <div class="stat-info">
+          <div class="stat-label">Avg. Duration</div>
+          <div class="stat-num" id="statAvgDuration" style="font-size:18px;">--:--:--</div>
+          <div class="stat-sub"><span class="gray">Hours : Minutes : Seconds</span></div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon teal"><i class="bi bi-bar-chart-fill"></i></div>
+        <div class="stat-info">
+          <div class="stat-label">Total Movements</div>
+          <div class="stat-num" id="statTotalMovements">--</div>
+          <div class="stat-sub"><span class="up">↑ 17%</span> <span class="gray">from yesterday</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FILTER SECTION -->
+    <div class="filter-section">
+      <h6>Filter Records</h6>
+      <div class="filter-row">
+
+        <div class="filter-group">
+          <label>From Date</label>
+          <div class="date-input-wrap">
+            <input type="date" id="filterDateFrom"/>
+            <i class="bi bi-calendar3"></i>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <label>To Date</label>
+          <div class="date-input-wrap">
+            <input type="date" id="filterDateTo"/>
+            <i class="bi bi-calendar3"></i>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <label>Gate</label>
+          <select class="f-select" id="filterGate">
+            <option value="">All Gates</option>
+            <option value="Main Gate">Main Gate</option>
+            <option value="Side Gate">Side Gate</option>
+            <option value="Exit Gate">Exit Gate</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Department</label>
+          <select class="f-select" id="filterDept">
+            <option value="">All Departments</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Vehicle Type</label>
+          <select class="f-select" id="filterType">
+            <option value="">All Types</option>
+            <option value="Car">Car</option>
+            <option value="Scooter">Scooter</option>
+            <option value="Bike">Bike</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Record Type</label>
+          <select class="f-select" id="filterStatus">
+            <option value="">All (Entry / Exit)</option>
+            <option value="Inside">Entry (Inside)</option>
+            <option value="Exited">Exit (Exited)</option>
+          </select>
+        </div>
+
+        <div class="filter-group" style="flex:1;">
+          <label>Search</label>
+          <div class="search-input-wrap">
+            <input type="text" id="searchInput" placeholder="Search by vehicle no. or owner..."/>
+            <i class="bi bi-search"></i>
+          </div>
+        </div>
+
+      </div>
+      <div class="filter-actions">
+        <button class="btn-reset" onclick="resetFilters()"><i class="bi bi-arrow-counterclockwise"></i> Reset</button>
+        <button class="btn-apply" onclick="loadRecords(1)"><i class="bi bi-funnel-fill"></i> Apply Filters</button>
+      </div>
+    </div>
+
+    <!-- TABLE CARD -->
+    <div class="table-card">
+      <div class="table-header">
+        <h6>Entry / Exit Records List</h6>
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+          <span style="font-size:13px;color:#6b7280;">Total Records: <strong id="totalCount">--</strong></span>
+          <a href="#" class="btn-export btn-excel" onclick="event.preventDefault();alert('Export coming soon with Reports page!')"><i class="bi bi-file-earmark-excel-fill"></i> Export Excel</a>
+          <a href="#" class="btn-export btn-pdf" onclick="event.preventDefault();alert('Export coming soon with Reports page!')"><i class="bi bi-file-earmark-pdf-fill"></i> Export PDF</a>
+        </div>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table class="records-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Vehicle Number</th>
+              <th>Owner Details</th>
+              <th>Entry Date &amp; Time</th>
+              <th>Entry Image</th>
+              <th>Exit Date &amp; Time</th>
+              <th>Exit Image</th>
+              <th>Duration</th>
+              <th>Department</th>
+              <th>Vehicle Type</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="recordsTableBody">
+            <tr class="empty-row"><td colspan="11">Loading records...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-wrap">
+        <span class="showing-text" id="showingText">Showing 0 entries</span>
+        <ul class="pagination" id="paginationEl"></ul>
+      </div>
+    </div>
+
+  </div>
+  <div class="page-footer">© 2025 Vehicle Entry System. All Rights Reserved.</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  function updateClock(){
+    const now=new Date();
+    document.getElementById('topDate').textContent=now.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+    let h=now.getHours(),m=now.getMinutes(),s=now.getSeconds(),ap=h>=12?'PM':'AM';
+    h=h%12||12;
+    document.getElementById('topTime').textContent=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+' '+ap;
+  }
+  updateClock(); setInterval(updateClock,1000);
+
+  const storedUser=localStorage.getItem('loggedInUser');
+  if(storedUser){ document.getElementById('topUserName').textContent=JSON.parse(storedUser).full_name||'Admin'; }
+
+  // ── Load Departments ──
+fetch('http://127.0.0.1:5000/api/departments')
+  .then(r => r.json())
+  .then(function(data){
+    if(data.success){
+      const sel = document.getElementById('filterDept');
+      data.departments.forEach(function(d){
+        const opt = document.createElement('option');
+        opt.value = d.department_id;
+        opt.textContent = d.department_name;
+        sel.appendChild(opt);
+      });
+    }
+  }).catch(function(){});
+
+let currentPage = 1;
+
+// ── Image Cell Helper ──
+function imgCell(imagePath, timeStr){
+  if(imagePath && imagePath !== '' && imagePath !== null && imagePath !== 'null'){
+    const src   = 'http://127.0.0.1:5000/' + imagePath;
+    const stamp = timeStr && timeStr !== '-' ? timeStr.substring(0,16) : '';
+    return `<div class="img-stamp-wrap">
+      <img src="${src}" alt="Vehicle"
+           onerror="this.parentElement.innerHTML='<div class=\\'img-no-image\\'><i class=\\'bi bi-camera-slash\\' style=\\'color:#d1d5db;font-size:18px;\\'></i><span style=\\'font-size:10px;color:#9ca3af;\\'>No Image</span></div>'"/>
+      <div class="img-timestamp">${stamp}</div>
+    </div>`;
+  }
+  return `<div class="img-no-image">
+    <i class="bi bi-camera" style="color:#d1d5db;font-size:18px;"></i>
+    <span style="font-size:10px;color:#9ca3af;margin-top:3px;">No Image</span>
+  </div>`;
+}
+
+function stillInsideCard(){
+  return `<div class="still-inside-wrap">
+    <i class="bi bi-car-front-fill"></i>
+    <span>Still Inside</span>
+  </div>`;
+}
+
+// ════════════════════════════════════════════
+//  LOAD RECORDS
+// ════════════════════════════════════════════
+function loadRecords(page){
+  currentPage = page || 1;
+
+  const search   = document.getElementById('searchInput').value.trim();
+  const status   = document.getElementById('filterStatus').value;
+  const deptId   = document.getElementById('filterDept').value;
+  const vtype    = document.getElementById('filterType').value;
+  const dateFrom = document.getElementById('filterDateFrom').value;
+  const dateTo   = document.getElementById('filterDateTo').value;
+
+  let url = 'http://127.0.0.1:5000/api/entry-exit-records?page=' + currentPage;
+  if(search)   url += '&search='        + encodeURIComponent(search);
+  if(status)   url += '&status='        + encodeURIComponent(status);
+  if(deptId)   url += '&department_id=' + deptId;
+  if(vtype)    url += '&vehicle_type='  + encodeURIComponent(vtype);
+  if(dateFrom) url += '&date_from='     + dateFrom;
+  if(dateTo)   url += '&date_to='       + dateTo;
+
+  // Show loading
+  document.getElementById('recordsTableBody').innerHTML =
+    '<tr class="empty-row"><td colspan="11"><i class="bi bi-hourglass-split me-2"></i>Loading...</td></tr>';
+
+  fetch(url)
+  .then(function(r){
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  })
+  .then(function(data){
+    if(!data.success){
+      document.getElementById('recordsTableBody').innerHTML =
+        '<tr class="empty-row"><td colspan="11">Error: ' + (data.message||'Unknown') + '</td></tr>';
+      return;
+    }
+
+    // ── Update stat cards ──
+    const s = data.stats;
+    document.getElementById('statTotalEntries').textContent   = s.total_all    || 0;
+    document.getElementById('statTotalExits').textContent     = s.exited_today  || 0;
+    document.getElementById('statInsideNow').textContent      = s.inside_now    || 0;
+    document.getElementById('statTotalMovements').textContent = s.total_all     || 0;
+    document.getElementById('statAvgDuration').textContent    = s.avg_duration  || '00:00:00';
+    document.getElementById('totalCount').textContent         = data.total       || 0;
+
+    // ── Pagination info ──
+    const start = (currentPage - 1) * data.per_page + 1;
+    const end   = Math.min(currentPage * data.per_page, data.total);
+    document.getElementById('showingText').textContent =
+      data.total === 0
+        ? 'No records found'
+        : 'Showing ' + start + ' to ' + end + ' of ' + data.total + ' entries';
+
+    // ── Render table rows ──
+    const tbody = document.getElementById('recordsTableBody');
+    tbody.innerHTML = '';
+
+    if(!data.records || data.records.length === 0){
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="11"><i class="bi bi-inbox" style="font-size:22px;color:#d1d5db;display:block;margin-bottom:6px;"></i>No records found.</td></tr>';
+      buildPagination(0, 1);
+      return;
+    }
+
+    data.records.forEach(function(rec, i){
+      const serial   = (currentPage - 1) * data.per_page + i + 1;
+      const isInside = rec.status === 'Inside';
+
+      // Entry date/time split
+      const entryParts = rec.entry_time ? rec.entry_time.split(' ') : [];
+      const entryDate  = entryParts.slice(0,3).join(' ');
+      const entryTime  = entryParts.slice(3).join(' ');
+
+      // Exit date/time split
+      let exitDate = '-', exitTimeStr = '';
+      if(rec.exit_time && rec.exit_time !== '-'){
+        const exitParts = rec.exit_time.split(' ');
+        exitDate    = exitParts.slice(0,3).join(' ');
+        exitTimeStr = exitParts.slice(3).join(' ');
+      }
+
+      // Duration cell
+      let durCell = '';
+      if(rec.duration && rec.duration !== 'null'){
+        durCell = '<span class="dur-val">' + rec.duration + '</span>';
+      } else if(isInside){
+        durCell = '<span style="font-size:12px;color:#22c55e;font-weight:600;">Still Inside</span>';
+      } else {
+        durCell = '<span class="dur-na">-</span>';
+      }
+
+      // Status badge
+      const statusBadge = isInside
+        ? '<span class="status-in"><i class="bi bi-circle-fill" style="font-size:7px;"></i> Inside</span>'
+        : '<span class="status-out"><i class="bi bi-circle-fill" style="font-size:7px;"></i> Exited</span>';
+
+      tbody.insertAdjacentHTML('beforeend', `
+        <tr>
+          <td style="font-weight:600;color:#6b7280;">${serial}</td>
+          <td><a class="vnum-link" href="#">${rec.vehicle_number || '-'}</a></td>
+          <td style="min-width:160px;">
+            <div class="owner-name">${rec.owner_name || 'Unknown'}</div>
+            <div class="owner-sub">
+              ${rec.role === 'Student' ? 'Roll No' : 'Emp ID'}: ${rec.identity_number || '-'}<br/>
+              ${rec.mobile_no || '-'}
+            </div>
+          </td>
+          <td style="min-width:130px;">
+            <div style="font-size:13px;font-weight:600;color:#111827;">${entryDate}</div>
+            <div style="font-size:12px;color:#6b7280;">${entryTime}</div>
+          </td>
+          <td>${imgCell(rec.entry_image, rec.entry_time)}</td>
+          <td style="min-width:130px;">
+            ${isInside
+              ? '<span style="color:#22c55e;font-weight:600;font-size:13px;">— Still Inside</span>'
+              : '<div style="font-size:13px;font-weight:600;color:#111827;">' + exitDate + '</div><div style="font-size:12px;color:#6b7280;">' + exitTimeStr + '</div>'
+            }
+          </td>
+          <td>${isInside ? stillInsideCard() : imgCell(rec.exit_image, rec.exit_time)}</td>
+          <td>${durCell}</td>
+          <td style="font-size:13px;color:#374151;">${rec.department_name || '-'}</td>
+          <td style="font-size:13px;color:#374151;">${rec.vehicle_type || '-'}</td>
+          <td>
+            <button class="btn-view" title="View Record" onclick="viewRecord(${rec.log_id})">
+              <i class="bi bi-eye"></i>
+            </button>
+          </td>
+        </tr>`);
+    });
+
+    buildPagination(data.total_pages, currentPage);
+  })
+  .catch(function(err){
+    console.error('Load records error:', err);
+    document.getElementById('recordsTableBody').innerHTML =
+      '<tr class="empty-row"><td colspan="11">' +
+      '<i class="bi bi-wifi-off" style="color:#ef4444;font-size:20px;display:block;margin-bottom:6px;"></i>' +
+      'Cannot connect to server. Make sure Flask is running on port 5000.' +
+      '</td></tr>';
+  });
+}
+
+// ── Pagination ──
+function buildPagination(totalPages, current){
+  const el = document.getElementById('paginationEl');
+  el.innerHTML = '';
+  if(!totalPages || totalPages <= 1) return;
+
+  // Prev
+  el.insertAdjacentHTML('beforeend',
+    '<li><a class="page-btn" href="#" onclick="event.preventDefault();if(' + current + '>1)loadRecords(' + (current-1) + ')"><i class="bi bi-chevron-left"></i></a></li>');
+
+  for(let p = 1; p <= totalPages; p++){
+    if(totalPages > 7 && p > 3 && p < totalPages - 1 && Math.abs(p - current) > 1){
+      if(p === 4) el.insertAdjacentHTML('beforeend', '<li><span class="page-btn dots">...</span></li>');
+      continue;
+    }
+    el.insertAdjacentHTML('beforeend',
+      '<li><a class="page-btn ' + (p === current ? 'active' : '') + '" href="#" onclick="event.preventDefault();loadRecords(' + p + ')">' + p + '</a></li>');
+  }
+
+  // Next
+  el.insertAdjacentHTML('beforeend',
+    '<li><a class="page-btn" href="#" onclick="event.preventDefault();if(' + current + '<' + totalPages + ')loadRecords(' + (current+1) + ')"><i class="bi bi-chevron-right"></i></a></li>');
+}
+
+// ── View Record (basic) ──
+function viewRecord(logId){
+  window.location.href = 'entry_exit_records.html';
+}
+
+// ── Reset Filters ──
+function resetFilters(){
+  ['filterDateFrom','filterDateTo','searchInput'].forEach(function(id){
+    document.getElementById(id).value = '';
+  });
+  ['filterGate','filterDept','filterType','filterStatus'].forEach(function(id){
+    document.getElementById(id).value = '';
+  });
+  loadRecords(1);
+}
+
+// ── CSS for status badges ──
+const style = document.createElement('style');
+style.textContent = `
+  .status-in  { display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;background:#dcfce7;color:#16a34a;font-size:11.5px;font-weight:700; }
+  .status-out { display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;background:#f3f4f6;color:#6b7280;font-size:11.5px;font-weight:700; }
+`;
+document.head.appendChild(style);
+
+// ── Auto search on Enter ──
+document.getElementById('searchInput').addEventListener('keyup', function(e){
+  if(e.key === 'Enter') loadRecords(1);
+});
+
+// ── Initial load ──
+loadRecords(1);
+</script>
+</body>
+</html>

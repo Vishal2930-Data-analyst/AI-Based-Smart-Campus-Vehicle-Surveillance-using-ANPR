@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Settings - Vehicle Entry System</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:"Poppins",sans-serif; background:#f5f7fb; overflow-x:hidden; }
+    .sidebar { width:230px; min-height:100vh; background:#0d1b3e; position:fixed; top:0; left:0; display:flex; flex-direction:column; z-index:100; }
+    .sb-brand { padding:20px 20px 16px; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; gap:12px; }
+    .sb-brand-icon { width:44px; height:44px; background:rgba(255,255,255,0.1); border-radius:12px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .sb-brand-icon svg { width:26px; height:26px; }
+    .sb-brand-text h6 { color:#fff; font-size:13px; font-weight:700; margin:0 0 2px; line-height:1.2; }
+    .sb-brand-text span { color:rgba(255,255,255,0.5); font-size:10.5px; }
+    .sb-nav { padding:16px 12px; flex:1; }
+    .sb-nav a { display:flex; align-items:center; gap:12px; padding:11px 14px; border-radius:10px; color:rgba(255,255,255,0.65); font-size:13.5px; font-weight:500; text-decoration:none; margin-bottom:2px; transition:all 0.2s; }
+    .sb-nav a:hover { background:rgba(255,255,255,0.08); color:#fff; }
+    .sb-nav a.active { background:#2563eb; color:#fff; font-weight:600; }
+    .sb-nav a i { font-size:17px; width:20px; text-align:center; }
+    .sb-notif-count { background:#ef4444; color:#fff; font-size:10px; font-weight:700; border-radius:20px; padding:1px 6px; margin-left:auto; }
+    .sb-footer { padding:20px; border-top:1px solid rgba(255,255,255,0.08); text-align:center; }
+    .sb-footer-icon { width:56px; height:56px; margin:0 auto 10px; background:rgba(255,255,255,0.08); border-radius:50%; display:flex; align-items:center; justify-content:center; }
+    .sb-footer-icon svg { width:32px; height:32px; }
+    .sb-footer h6 { color:#fff; font-size:13px; font-weight:700; margin-bottom:2px; }
+    .sb-footer span { color:rgba(255,255,255,0.5); font-size:11px; }
+    .main-content { margin-left:230px; min-height:100vh; display:flex; flex-direction:column; }
+    .topbar { background:#fff; border-bottom:1px solid #e9ecef; padding:0 28px; height:68px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:99; }
+    .topbar-left { display:flex; align-items:center; gap:16px; }
+    .hamburger { background:none; border:none; cursor:pointer; font-size:20px; color:#6b7280; padding:0; }
+    .topbar-title h5 { font-size:17px; font-weight:700; color:#111827; margin:0 0 2px; }
+    .topbar-title span { font-size:12px; color:#9ca3af; }
+    .topbar-right { display:flex; align-items:center; gap:14px; }
+    .topbar-date,.topbar-time { display:flex; align-items:center; gap:6px; font-size:13px; color:#374151; font-weight:500; }
+    .topbar-date i,.topbar-time i { color:#6b7280; font-size:15px; }
+    .notif-dropdown-wrap { position:relative; }
+    .notif-btn { position:relative; background:none; border:none; cursor:pointer; font-size:20px; color:#6b7280; padding:4px; display:flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:10px; transition:background 0.2s; }
+    .notif-btn:hover { background:#f3f4f6; }
+    .notif-badge { position:absolute; top:-2px; right:-2px; min-width:18px; height:18px; border-radius:50%; background:#ef4444; color:#fff; font-size:10px; font-weight:700; display:none; align-items:center; justify-content:center; border:2px solid #fff; padding:0 3px; }
+    .notif-dropdown { display:none; position:absolute; top:calc(100% + 10px); right:0; width:360px; background:#fff; border-radius:16px; box-shadow:0 8px 32px rgba(0,0,0,0.15); z-index:9999; border:1px solid #e9ecef; overflow:hidden; }
+    .notif-dropdown.open { display:block; animation:fadeDown 0.2s ease; }
+    @keyframes fadeDown { from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:translateY(0);} }
+    .nd-header { padding:14px 18px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #f3f4f6; }
+    .nd-header h6 { font-size:14px; font-weight:700; color:#111827; margin:0; }
+    .nd-mark-all { font-size:12px; color:#2563eb; font-weight:600; border:none; background:none; cursor:pointer; padding:0; }
+    .nd-item { display:flex; align-items:flex-start; gap:12px; padding:12px 18px; border-bottom:1px solid #f9fafb; cursor:pointer; transition:background 0.15s; }
+    .nd-item:hover { background:#f8faff; }
+    .nd-item.unread { background:#f0f6ff; }
+    .nd-item:last-child { border-bottom:none; }
+    .nd-icon { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; }
+    .nd-icon.entry{background:#dbeafe;color:#2563eb;} .nd-icon.exit{background:#f0fdf4;color:#16a34a;} .nd-icon.alert{background:#fef2f2;color:#ef4444;} .nd-icon.visitor{background:#fdf4ff;color:#9333ea;} .nd-icon.info{background:#fff7ed;color:#f97316;} .nd-icon.default{background:#f3f4f6;color:#6b7280;}
+    .nd-content { flex:1; min-width:0; }
+    .nd-title { font-size:13px; font-weight:700; color:#111827; margin-bottom:2px; }
+    .nd-msg { font-size:12px; color:#6b7280; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .nd-time { font-size:11px; color:#9ca3af; margin-top:3px; }
+    .nd-dot { width:8px; height:8px; border-radius:50%; background:#2563eb; flex-shrink:0; margin-top:5px; }
+    .nd-footer { padding:12px 18px; text-align:center; border-top:1px solid #f3f4f6; }
+    .nd-footer a { font-size:13px; font-weight:600; color:#2563eb; text-decoration:none; }
+    .nd-empty { padding:24px 18px; text-align:center; color:#9ca3af; font-size:13px; }
+    .admin-dropdown-wrap { position:relative; }
+    .admin-btn { display:flex; align-items:center; gap:8px; background:none; border:none; cursor:pointer; font-size:13.5px; font-weight:600; color:#374151; padding:6px 10px; border-radius:10px; transition:background 0.2s; }
+    .admin-btn:hover { background:#f3f4f6; }
+    .admin-avatar { width:36px; height:36px; border-radius:50%; background:#e5e7eb; display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0; }
+    .admin-avatar img { width:100%; height:100%; object-fit:cover; }
+    .admin-dropdown { display:none; position:absolute; top:calc(100% + 10px); right:0; width:230px; background:#fff; border-radius:14px; box-shadow:0 8px 32px rgba(0,0,0,0.15); z-index:9999; border:1px solid #e9ecef; overflow:hidden; }
+    .admin-dropdown.open { display:block; animation:fadeDown 0.2s ease; }
+    .ad-user-info { padding:16px 16px 12px; border-bottom:1px solid #f3f4f6; }
+    .ad-user-name { font-size:13.5px; font-weight:700; color:#111827; margin-bottom:2px; }
+    .ad-user-email { font-size:12px; color:#6b7280; word-break:break-all; }
+    .ad-user-role { display:inline-block; margin-top:6px; font-size:11px; font-weight:600; padding:2px 10px; border-radius:20px; background:#eff6ff; color:#2563eb; }
+    .ad-menu-item { display:flex; align-items:center; gap:10px; padding:11px 16px; font-size:13.5px; color:#374151; font-weight:500; cursor:pointer; transition:background 0.15s; border:none; background:none; width:100%; text-align:left; text-decoration:none; }
+    .ad-menu-item:hover { background:#f9fafb; color:#111827; }
+    .ad-menu-item i { font-size:16px; color:#6b7280; width:18px; text-align:center; }
+    .ad-divider { border:none; border-top:1px solid #f3f4f6; margin:4px 0; }
+    .ad-logout { color:#ef4444 !important; } .ad-logout i { color:#ef4444 !important; } .ad-logout:hover { background:#fef2f2 !important; }
+
+    /* PAGE LAYOUT */
+    .page-body { padding:24px 28px; flex:1; display:flex; gap:20px; align-items:flex-start; }
+    .settings-nav-card { background:#fff; border-radius:16px; box-shadow:0 1px 8px rgba(0,0,0,0.06); width:220px; flex-shrink:0; padding:20px 14px; }
+    .settings-nav-title { font-size:15px; font-weight:700; color:#111827; margin:0 6px 14px; }
+    .settings-nav-item { display:flex; align-items:center; gap:12px; padding:11px 12px; border-radius:10px; color:#374151; font-size:13.5px; font-weight:500; margin-bottom:2px; cursor:pointer; transition:all 0.2s; border:none; background:none; width:100%; text-align:left; }
+    .settings-nav-item:hover { background:#f3f4f6; }
+    .settings-nav-item.active { background:#eff6ff; color:#2563eb; font-weight:600; }
+    .settings-nav-item i { font-size:16px; width:18px; text-align:center; flex-shrink:0; }
+    .settings-content { flex:1; min-width:0; }
+
+    /* SAVE ALERT */
+    .save-alert { padding:12px 18px; border-radius:12px; font-size:13.5px; font-weight:600; margin-bottom:18px; display:none; align-items:center; gap:10px; }
+    .save-alert.show { display:flex; }
+    .save-alert.success { background:#f0fdf4; color:#16a34a; border:1.5px solid #bbf7d0; }
+    .save-alert.error   { background:#fef2f2; color:#dc2626; border:1.5px solid #fecaca; }
+
+    /* SETTINGS FORM CARD */
+    .gs-card { background:#fff; border-radius:16px; box-shadow:0 1px 8px rgba(0,0,0,0.06); padding:26px 28px; margin-bottom:20px; }
+    .gs-header { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:14px; }
+    .gs-header-text h5 { font-size:18px; font-weight:700; color:#111827; margin:0 0 4px; }
+    .gs-header-text p  { font-size:13px; color:#6b7280; margin:0; }
+    .btn-save { display:inline-flex; align-items:center; gap:8px; padding:0 22px; height:44px; background:#2563eb; border:none; border-radius:10px; font-family:"Poppins",sans-serif; font-size:13.5px; font-weight:700; color:#fff; cursor:pointer; transition:background 0.2s; box-shadow:0 4px 14px rgba(37,99,235,0.3); white-space:nowrap; }
+    .btn-save:hover { background:#1d4ed8; }
+    .btn-save:disabled { opacity:0.7; cursor:not-allowed; }
+
+    /* FORM ELEMENTS */
+    .f-label { display:block; font-size:13px; font-weight:600; color:#1f2937; margin-bottom:8px; }
+    .f-input { width:100%; height:46px; border:1.5px solid #e2e8f0; border-radius:10px; padding:0 14px; font-family:"Poppins",sans-serif; font-size:13.5px; color:#1f2937; background:#fff; outline:none; transition:border-color 0.2s, box-shadow 0.2s; }
+    .f-input::placeholder { color:#c4cdd6; }
+    .f-input:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.1); }
+    .f-textarea { width:100%; border:1.5px solid #e2e8f0; border-radius:10px; padding:12px 14px; font-family:"Poppins",sans-serif; font-size:13.5px; color:#1f2937; background:#fff; outline:none; resize:vertical; min-height:80px; transition:border-color 0.2s, box-shadow 0.2s; }
+    .f-textarea:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.1); }
+    .f-select { width:100%; height:46px; border:1.5px solid #e2e8f0; border-radius:10px; padding:0 36px 0 14px; font-family:"Poppins",sans-serif; font-size:13.5px; color:#1f2937; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E") no-repeat right 14px center; -webkit-appearance:none; appearance:none; outline:none; cursor:pointer; transition:border-color 0.2s; }
+    .f-select:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.1); }
+
+    /* SECTION DIVIDER */
+    .section-divider { border:none; border-top:1.5px solid #f3f4f6; margin:22px 0; }
+    .section-subtitle { font-size:13px; font-weight:700; color:#6b7280; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:16px; }
+
+    /* QUICK ACCESS GRID */
+    .quick-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    .quick-card { background:#fff; border-radius:14px; box-shadow:0 1px 8px rgba(0,0,0,0.06); padding:18px 20px; display:flex; align-items:flex-start; gap:16px; cursor:pointer; transition:all 0.2s; border:1.5px solid transparent; }
+    .quick-card:hover { border-color:#bfdbfe; box-shadow:0 4px 16px rgba(37,99,235,0.1); }
+    .quick-icon { width:46px; height:46px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:21px; flex-shrink:0; }
+    .qi-blue{background:#eff6ff;color:#2563eb;} .qi-green{background:#f0fdf4;color:#16a34a;} .qi-purple{background:#f5f3ff;color:#7c3aed;} .qi-orange{background:#fff7ed;color:#ea580c;} .qi-indigo{background:#eef2ff;color:#4f46e5;} .qi-teal{background:#f0fdfa;color:#0d9488;} .qi-red{background:#fef2f2;color:#dc2626;} .qi-yellow{background:#fffbeb;color:#d97706;}
+    .quick-info { flex:1; min-width:0; }
+    .quick-info h6 { font-size:14.5px; font-weight:700; color:#111827; margin:0 0 4px; }
+    .quick-info p  { font-size:12.5px; color:#6b7280; margin:0; line-height:1.5; }
+    .quick-arrow { width:30px; height:30px; border:1.5px solid #e5e7eb; border-radius:8px; display:flex; align-items:center; justify-content:center; color:#9ca3af; font-size:13px; flex-shrink:0; }
+    .quick-card.full { grid-column:1 / -1; }
+
+    /* LOADING SKELETON */
+    .skeleton { background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%); background-size:200% 100%; animation:shimmer 1.5s infinite; border-radius:8px; height:46px; }
+    @keyframes shimmer { 0%{background-position:200% 0;} 100%{background-position:-200% 0;} }
+
+    .page-footer { text-align:center; padding:16px; font-size:12.5px; color:#9ca3af; border-top:1px solid #e9ecef; background:#fff; margin-top:auto; }
+    @media(max-width:991.98px){ .sidebar{transform:translateX(-100%); transition:transform 0.3s;} .sidebar.open{transform:translateX(0);} .main-content{margin-left:0;} .page-body{flex-direction:column;} .settings-nav-card{width:100%;} }
+    @media(max-width:767px){ .page-body{padding:16px;} .quick-grid{grid-template-columns:1fr;} }
+  </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+  <div class="sb-brand">
+    <div class="sb-brand-icon">
+      <svg viewBox="0 0 32 32" fill="none"><path d="M16 3L4 8v10c0 7 5.5 13.5 12 15.5C22.5 31.5 28 25 28 18V8L16 3z" fill="rgba(59,130,246,0.3)" stroke="#3b82f6" stroke-width="1.5"/><rect x="7" y="16" width="18" height="9" rx="2.5" fill="white" opacity="0.9"/><path d="M9 16l2.5-5h9l2.5 5" fill="white" opacity="0.6"/><circle cx="11" cy="25" r="2.5" fill="#3b82f6"/><circle cx="21" cy="25" r="2.5" fill="#3b82f6"/></svg>
+    </div>
+    <div class="sb-brand-text"><h6 id="sbSystemTitle">Vehicle Entry System</h6><span>ANPR Dashboard</span></div>
+  </div>
+  <nav class="sb-nav">
+    <a href="dashboard.html"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+    <a href="add_vehicle.html"><i class="bi bi-plus-circle"></i> Add Vehicle</a>
+    <a href="vehicles.html"><i class="bi bi-car-front"></i> Vehicles</a>
+    <a href="visitors.html"><i class="bi bi-people"></i> Visitors</a>
+    <a href="entry_exit_records.html"><i class="bi bi-arrow-left-right"></i> Entry / Exit Records</a>
+    <a href="reports.html"><i class="bi bi-file-earmark-bar-graph"></i> Reports</a>
+    <a href="analytics.html"><i class="bi bi-bar-chart-line"></i> Analytics</a>
+    <a href="blacklisted_vehicles.html"><i class="bi bi-shield-x"></i> Blacklisted Vehicles</a>
+    <a href="notifications.html"><i class="bi bi-bell"></i> Notifications <span class="sb-notif-count" id="sidebarNotifCount">0</span></a>
+    <a href="settings.html" class="active"><i class="bi bi-gear"></i> Settings</a>
+    <a href="users.html"><i class="bi bi-person-circle"></i> Users</a>
+    <a href="anpr_gate.html"><i class="bi bi-person-circle"></i> ANPR Gate</a>
+  </nav>
+  <div class="sb-footer">
+    <div class="sb-footer-icon">
+      <svg viewBox="0 0 40 40" fill="none"><path d="M20 4L6 10v12c0 8.5 6 16 14 18.5C28 38 34 30.5 34 22V10L20 4z" fill="rgba(59,130,246,0.2)" stroke="#3b82f6" stroke-width="1.5"/><rect x="9" y="21" width="22" height="11" rx="3" fill="#3b82f6" opacity="0.7"/><path d="M11 21l3.5-7h11l3.5 7" fill="#3b82f6" opacity="0.5"/><circle cx="14" cy="32" r="3" fill="white"/><circle cx="26" cy="32" r="3" fill="white"/></svg>
+    </div>
+    <h6 id="sbCompanyName">Your Company</h6><span>Smart &amp; Secure Campus</span>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="hamburger" onclick="document.getElementById('sidebar').classList.toggle('open')"><i class="bi bi-list"></i></button>
+      <div class="topbar-title"><h5>Settings</h5><span>Dashboard &gt; Settings</span></div>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-date"><i class="bi bi-calendar3"></i><span id="topDate"></span></div>
+      <div class="topbar-time"><i class="bi bi-clock"></i><span id="topTime"></span></div>
+      <!-- NOTIFICATION DROPDOWN -->
+      <div class="notif-dropdown-wrap">
+        <button class="notif-btn" onclick="toggleNotifDropdown()"><i class="bi bi-bell"></i><span class="notif-badge" id="topbarUnreadBadge">0</span></button>
+        <div class="notif-dropdown" id="notifDropdown">
+          <div class="nd-header"><h6>Notifications</h6><button class="nd-mark-all" onclick="markAllReadTopbar()">Mark all as read</button></div>
+          <div id="ndList"><div class="nd-empty">Loading...</div></div>
+          <div class="nd-footer"><a href="notifications.html">View All Notifications</a></div>
+        </div>
+      </div>
+      <!-- ADMIN DROPDOWN -->
+      <div class="admin-dropdown-wrap">
+        <button class="admin-btn" onclick="toggleAdminDropdown()">
+          <div class="admin-avatar"><i class="bi bi-person-fill" style="font-size:20px;color:#9ca3af;" id="topAvatarIcon"></i><img id="topAvatarImg" style="display:none;width:100%;height:100%;object-fit:cover;" src=""/></div>
+          <span id="topUserName">Admin</span><i class="bi bi-chevron-down" style="font-size:11px;"></i>
+        </button>
+        <div class="admin-dropdown" id="adminDropdown">
+          <div class="ad-user-info"><div class="ad-user-name" id="adUserName">Admin</div><div class="ad-user-email" id="adUserEmail">admin@yourcompany.com</div><span class="ad-user-role" id="adUserRole">Super Admin</span></div>
+          <a href="#" class="ad-menu-item"><i class="bi bi-person-circle"></i> My Profile</a>
+          <a href="settings.html" class="ad-menu-item"><i class="bi bi-gear"></i> Settings</a>
+          <a href="#" class="ad-menu-item"><i class="bi bi-question-circle"></i> Help &amp; Support</a>
+          <hr class="ad-divider"/>
+          <button class="ad-menu-item ad-logout" onclick="logout()"><i class="bi bi-box-arrow-right"></i> Logout</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-body">
+
+    <!-- LEFT SETTINGS NAV -->
+    <div class="settings-nav-card">
+      <div class="settings-nav-title">Settings</div>
+      <button class="settings-nav-item active" onclick="setActiveNav(this)"><i class="bi bi-gear-fill"></i> General Settings</button>
+      <button class="settings-nav-item" onclick="setActiveNav(this)"><i class="bi bi-display"></i> System Settings</button>
+      <button class="settings-nav-item" onclick="setActiveNav(this)"><i class="bi bi-people"></i> User Management</button>
+      <button class="settings-nav-item" onclick="setActiveNav(this)"><i class="bi bi-door-open"></i> Gate Management</button>
+      <button class="settings-nav-item" onclick="setActiveNav(this)"><i class="bi bi-building"></i> Department Management</button>
+      <button class="settings-nav-item" onclick="setActiveNav(this)"><i class="bi bi-envelope"></i> Email &amp; SMS Settings</button>
+      <button class="settings-nav-item" onclick="setActiveNav(this)"><i class="bi bi-bell"></i> Notification Settings</button>
+      <button class="settings-nav-item" onclick="setActiveNav(this)"><i class="bi bi-arrow-repeat"></i> Backup &amp; Restore</button>
+      <button class="settings-nav-item" onclick="setActiveNav(this)"><i class="bi bi-shield-lock"></i> Security Settings</button>
+      <button class="settings-nav-item" onclick="setActiveNav(this)"><i class="bi bi-file-text"></i> Audit Logs</button>
+    </div>
+
+    <!-- RIGHT CONTENT -->
+    <div class="settings-content">
+
+      <!-- SAVE ALERT -->
+      <div class="save-alert" id="saveAlert"></div>
+
+      <!-- GENERAL SETTINGS FORM CARD -->
+      <div class="gs-card">
+        <div class="gs-header">
+          <div class="gs-header-text">
+            <h5>General Settings</h5>
+            <p>Manage your system general settings and preferences.</p>
+          </div>
+          <button class="btn-save" id="saveBtn" onclick="saveSettings()">
+            <i class="bi bi-floppy"></i> Save Changes
+          </button>
+        </div>
+
+        <!-- Section: Organization Info -->
+        <div class="section-subtitle">Organization Information</div>
+        <div class="row g-3 mb-3">
+          <div class="col-md-4">
+            <label class="f-label">Company Name <span style="color:#ef4444;">*</span></label>
+            <input type="text" class="f-input" id="companyName" placeholder="Your Company Name"/>
+          </div>
+          <div class="col-md-4">
+            <label class="f-label">System Title</label>
+            <input type="text" class="f-input" id="systemTitle" placeholder="Vehicle Entry System"/>
+          </div>
+          <div class="col-md-4">
+            <label class="f-label">Time Zone</label>
+            <select class="f-select" id="timezone">
+              <option value="Asia/Kolkata">(UTC+05:30) Asia/Kolkata</option>
+              <option value="UTC">(UTC+00:00) London / UTC</option>
+              <option value="America/New_York">(UTC-05:00) New York</option>
+              <option value="Asia/Dubai">(UTC+04:00) Dubai</option>
+              <option value="Asia/Singapore">(UTC+08:00) Singapore</option>
+              <option value="Europe/London">(UTC+00:00) Europe/London</option>
+              <option value="Asia/Tokyo">(UTC+09:00) Tokyo</option>
+            </select>
+          </div>
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-md-4">
+            <label class="f-label">Address</label>
+            <textarea class="f-textarea" id="address" placeholder="Enter organization address..."></textarea>
+          </div>
+          <div class="col-md-4">
+            <label class="f-label">Contact Number</label>
+            <input type="tel" class="f-input" id="contactNumber" placeholder="+91 9876543210"/>
+          </div>
+          <div class="col-md-4">
+            <label class="f-label">Email Address</label>
+            <input type="email" class="f-input" id="emailAddress" placeholder="admin@yourcompany.com"/>
+          </div>
+        </div>
+
+        <hr class="section-divider"/>
+
+        <!-- Section: Format Preferences -->
+        <div class="section-subtitle">Format &amp; Language Preferences</div>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="f-label">Date Format</label>
+            <select class="f-select" id="dateFormat">
+              <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+              <option value="MM/DD/YYYY">MM/DD/YYYY</option>
+              <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+              <option value="DD-MM-YYYY">DD-MM-YYYY</option>
+              <option value="DD MMM YYYY">DD MMM YYYY</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="f-label">Time Format</label>
+            <select class="f-select" id="timeFormat">
+              <option value="12 Hour (AM/PM)">12 Hour (AM/PM)</option>
+              <option value="24 Hour">24 Hour</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="f-label">Language</label>
+            <select class="f-select" id="language">
+              <option value="English">English</option>
+              <option value="Hindi">Hindi</option>
+              <option value="Marathi">Marathi</option>
+              <option value="Gujarati">Gujarati</option>
+              <option value="Tamil">Tamil</option>
+              <option value="Telugu">Telugu</option>
+            </select>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- QUICK ACCESS GRID -->
+      <div class="quick-grid">
+        <div class="quick-card"><div class="quick-icon qi-blue"><i class="bi bi-display"></i></div><div class="quick-info"><h6>System Settings</h6><p>Configure system preferences, default values and operational settings.</p></div><div class="quick-arrow"><i class="bi bi-chevron-right"></i></div></div>
+        <div class="quick-card" onclick="window.location.href='users.html'"><div class="quick-icon qi-green"><i class="bi bi-people-fill"></i></div><div class="quick-info"><h6>User Management</h6><p>Add, edit, deactivate and manage system users and their roles.</p></div><div class="quick-arrow"><i class="bi bi-chevron-right"></i></div></div>
+        <div class="quick-card"><div class="quick-icon qi-purple"><i class="bi bi-signpost-split-fill"></i></div><div class="quick-info"><h6>Gate Management</h6><p>Add and manage entry/exit gates and configure gate settings.</p></div><div class="quick-arrow"><i class="bi bi-chevron-right"></i></div></div>
+        <div class="quick-card"><div class="quick-icon qi-orange"><i class="bi bi-building-fill"></i></div><div class="quick-info"><h6>Department Management</h6><p>Add and manage departments in your organization.</p></div><div class="quick-arrow"><i class="bi bi-chevron-right"></i></div></div>
+        <div class="quick-card"><div class="quick-icon qi-indigo"><i class="bi bi-envelope-fill"></i></div><div class="quick-info"><h6>Email &amp; SMS Settings</h6><p>Configure SMTP, email templates and SMS gateway settings.</p></div><div class="quick-arrow"><i class="bi bi-chevron-right"></i></div></div>
+        <div class="quick-card"><div class="quick-icon qi-purple"><i class="bi bi-bell-fill"></i></div><div class="quick-info"><h6>Notification Settings</h6><p>Manage email, SMS and in-app notification preferences.</p></div><div class="quick-arrow"><i class="bi bi-chevron-right"></i></div></div>
+        <div class="quick-card"><div class="quick-icon qi-teal"><i class="bi bi-cloud-arrow-up-fill"></i></div><div class="quick-info"><h6>Backup &amp; Restore</h6><p>Backup your system data and restore when needed.</p></div><div class="quick-arrow"><i class="bi bi-chevron-right"></i></div></div>
+        <div class="quick-card"><div class="quick-icon qi-red"><i class="bi bi-shield-fill"></i></div><div class="quick-info"><h6>Security Settings</h6><p>Configure password policy, session timeout and other security preferences.</p></div><div class="quick-arrow"><i class="bi bi-chevron-right"></i></div></div>
+        <div class="quick-card full"><div class="quick-icon qi-yellow"><i class="bi bi-file-text-fill"></i></div><div class="quick-info"><h6>Audit Logs</h6><p>View system activity logs and security events.</p></div><div class="quick-arrow"><i class="bi bi-chevron-right"></i></div></div>
+      </div>
+
+    </div>
+  </div>
+  <div class="page-footer">© 2025 Vehicle Entry System. All Rights Reserved.</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+
+// ── Clock ──
+function updateClock(){
+  const now=new Date();
+  document.getElementById('topDate').textContent=now.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+  let h=now.getHours(),m=now.getMinutes(),s=now.getSeconds(),ap=h>=12?'PM':'AM';
+  h=h%12||12;
+  document.getElementById('topTime').textContent=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+' '+ap;
+}
+updateClock(); setInterval(updateClock,1000);
+
+// ── Topbar user info ──
+const storedUser=localStorage.getItem('loggedInUser');
+if(storedUser){
+  const u=JSON.parse(storedUser);
+  document.getElementById('topUserName').textContent=u.full_name||'Admin';
+  document.getElementById('adUserName').textContent=u.full_name||'Admin';
+  document.getElementById('adUserEmail').textContent=u.email||'';
+  document.getElementById('adUserRole').textContent=u.role||'Admin';
+  if(u.profile_image){ document.getElementById('topAvatarImg').src='http://127.0.0.1:5000/'+u.profile_image; document.getElementById('topAvatarImg').style.display='block'; document.getElementById('topAvatarIcon').style.display='none'; }
+}
+function logout(){ if(confirm('Are you sure you want to logout?')){ localStorage.removeItem('loggedInUser'); window.location.href='login.html'; } }
+
+function toggleNotifDropdown(){ const dd=document.getElementById('notifDropdown'); dd.classList.toggle('open'); document.getElementById('adminDropdown').classList.remove('open'); if(dd.classList.contains('open')) loadTopbarNotifications(); }
+function toggleAdminDropdown(){ document.getElementById('adminDropdown').classList.toggle('open'); document.getElementById('notifDropdown').classList.remove('open'); }
+document.addEventListener('click',function(e){ if(!e.target.closest('.notif-dropdown-wrap')) document.getElementById('notifDropdown').classList.remove('open'); if(!e.target.closest('.admin-dropdown-wrap')) document.getElementById('adminDropdown').classList.remove('open'); });
+
+function getNotifIcon(type){ const map={'Entry':'entry bi-box-arrow-in-right','Exit':'exit bi-box-arrow-right','Alert':'alert bi-exclamation-triangle-fill','Visitor':'visitor bi-person-fill','Info':'info bi-info-circle-fill'}; const parts=(map[type]||'default bi-bell-fill').split(' '); return `<div class="nd-icon ${parts[0]}"><i class="bi ${parts[1]}"></i></div>`; }
+function loadTopbarNotifications(){
+  fetch('http://127.0.0.1:5000/api/notifications/topbar').then(r=>r.json()).then(function(data){
+    if(!data.success) return;
+    const count=data.unread_count;
+    const badge=document.getElementById('topbarUnreadBadge');
+    if(count>0){ badge.textContent=count>9?'9+':count; badge.style.display='flex'; } else { badge.style.display='none'; }
+    const sb=document.getElementById('sidebarNotifCount'); if(sb) sb.textContent=count;
+    const list=document.getElementById('ndList');
+    if(!data.notifications||data.notifications.length===0){ list.innerHTML='<div class="nd-empty">No notifications yet</div>'; return; }
+    let html='';
+    data.notifications.forEach(function(n){ const isUnread=n.status==='Unread'; html+=`<div class="nd-item ${isUnread?'unread':''}" onclick="markNotifRead(${n.notification_id})">${getNotifIcon(n.notification_type)}<div class="nd-content"><div class="nd-title">${n.title}</div><div class="nd-msg">${n.message}</div><div class="nd-time"><i class="bi bi-clock" style="font-size:10px;"></i> ${n.created_at}</div></div>${isUnread?'<div class="nd-dot"></div>':''}</div>`; });
+    list.innerHTML=html;
+  }).catch(function(){ document.getElementById('ndList').innerHTML='<div class="nd-empty">Cannot connect to server</div>'; });
+}
+function markNotifRead(id){ fetch(`http://127.0.0.1:5000/api/notifications/${id}/read`,{method:'PATCH'}).then(r=>r.json()).then(function(){ loadTopbarNotifications(); }); }
+function markAllReadTopbar(){ fetch('http://127.0.0.1:5000/api/notifications/read-all',{method:'PATCH'}).then(r=>r.json()).then(function(){ loadTopbarNotifications(); }); }
+loadTopbarNotifications(); setInterval(loadTopbarNotifications,30000);
+
+// ── Settings nav active ──
+function setActiveNav(el){
+  document.querySelectorAll('.settings-nav-item').forEach(i=>i.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ── HELPER: Set select value safely ──
+function setSelect(id, value){
+  const sel = document.getElementById(id);
+  if(!sel || !value) return;
+  // Try exact match first
+  for(let i=0; i<sel.options.length; i++){
+    if(sel.options[i].value === value){ sel.selectedIndex = i; return; }
+  }
+  // Try text match (case-insensitive)
+  const lower = value.toLowerCase();
+  for(let i=0; i<sel.options.length; i++){
+    if(sel.options[i].text.toLowerCase().includes(lower)){ sel.selectedIndex = i; return; }
+  }
+}
+
+// ════════════════════════════════════════════
+//  LOAD SETTINGS FROM DB
+// ════════════════════════════════════════════
+function loadSettings(){
+  fetch('http://127.0.0.1:5000/api/settings')
+    .then(r => r.json())
+    .then(function(data){
+      if(!data.success){ console.error('Settings load failed:', data.message); return; }
+
+      const s = data.settings;
+      console.log('Settings loaded:', s); // debug log
+
+      // ── Organization Name ──
+      if(s.organization_name){
+        document.getElementById('companyName').value = s.organization_name;
+        document.getElementById('sbCompanyName').textContent = s.organization_name;
+      }
+
+      // ── System Title ──
+      if(s.system_title){
+        document.getElementById('systemTitle').value = s.system_title;
+        document.getElementById('sbSystemTitle').textContent = s.system_title;
+      }
+
+      // ── Timezone ──
+      if(s.timezone) setSelect('timezone', s.timezone);
+
+      // ── Address ──
+      if(s.organization_address) document.getElementById('address').value = s.organization_address;
+
+      // ── Contact Phone ──
+      if(s.contact_phone) document.getElementById('contactNumber').value = s.contact_phone;
+
+      // ── Contact Email ──
+      if(s.contact_email) document.getElementById('emailAddress').value = s.contact_email;
+
+      // ── Date Format ──
+      if(s.date_format) setSelect('dateFormat', s.date_format);
+
+      // ── Time Format ──
+      if(s.time_format) setSelect('timeFormat', s.time_format);
+
+      // ── Language ──
+      if(s.language) setSelect('language', s.language);
+    })
+    .catch(function(err){
+      console.error('Cannot load settings:', err);
+      showAlert('⚠️ Cannot connect to server. Make sure Flask is running.', 'error');
+    });
+}
+
+// ════════════════════════════════════════════
+//  SAVE SETTINGS TO DB
+// ════════════════════════════════════════════
+function saveSettings(){
+  const companyName   = document.getElementById('companyName').value.trim();
+  const systemTitle   = document.getElementById('systemTitle').value.trim();
+  const timezone      = document.getElementById('timezone').value;
+  const address       = document.getElementById('address').value.trim();
+  const contactNumber = document.getElementById('contactNumber').value.trim();
+  const emailAddress  = document.getElementById('emailAddress').value.trim();
+  const dateFormat    = document.getElementById('dateFormat').value;
+  const timeFormat    = document.getElementById('timeFormat').value;
+  const language      = document.getElementById('language').value;
+
+  if(!companyName){ showAlert('❌ Company Name is required.', 'error'); return; }
+
+  const btn = document.getElementById('saveBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Saving...';
+
+  // Payload — keys must match what Flask /api/settings POST expects
+  const payload = {
+    company_name:   companyName,    // → organization_name in DB
+    system_title:   systemTitle,    // → system_title in DB
+    timezone:       timezone,       // → timezone in DB
+    address:        address,        // → organization_address in DB
+    contact_number: contactNumber,  // → contact_phone in DB
+    email_address:  emailAddress,   // → contact_email in DB
+    date_format:    dateFormat,     // → date_format in DB
+    time_format:    timeFormat,     // → time_format in DB
+    language:       language        // → language in DB
+  };
+
+  console.log('Saving settings:', payload); // debug log
+
+  fetch('http://127.0.0.1:5000/api/settings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  })
+  .then(r => r.json())
+  .then(function(data){
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-floppy"></i> Save Changes';
+
+    if(data.success){
+      showAlert('✅ ' + (data.message || 'Settings saved successfully!'), 'success');
+      // Update sidebar live
+      document.getElementById('sbCompanyName').textContent = companyName || 'Your Company';
+      if(systemTitle) document.getElementById('sbSystemTitle').textContent = systemTitle;
+    } else {
+      showAlert('❌ ' + (data.message || 'Failed to save settings.'), 'error');
+    }
+  })
+  .catch(function(err){
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-floppy"></i> Save Changes';
+    console.error('Save error:', err);
+    showAlert('❌ Cannot connect to server. Make sure Flask is running.', 'error');
+  });
+}
+
+// ── Show/hide alert ──
+function showAlert(message, type){
+  const alertEl = document.getElementById('saveAlert');
+  alertEl.textContent = message;
+  alertEl.className = 'save-alert show ' + type;
+  // Scroll to top of form so user sees it
+  alertEl.scrollIntoView({ behavior:'smooth', block:'nearest' });
+  setTimeout(function(){ alertEl.className = 'save-alert'; }, 4000);
+}
+
+// Load settings on page open
+loadSettings();
+</script>
+</body>
+</html>

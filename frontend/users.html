@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Users - Vehicle Entry System</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:"Poppins",sans-serif; background:#f5f7fb; overflow-x:hidden; }
+    .sidebar { width:230px; min-height:100vh; background:#0d1b3e; position:fixed; top:0; left:0; display:flex; flex-direction:column; z-index:100; }
+    .sb-brand { padding:20px 20px 16px; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; gap:12px; }
+    .sb-brand-icon { width:44px; height:44px; background:rgba(255,255,255,0.1); border-radius:12px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .sb-brand-icon svg { width:26px; height:26px; }
+    .sb-brand-text h6 { color:#fff; font-size:13px; font-weight:700; margin:0 0 2px; line-height:1.2; }
+    .sb-brand-text span { color:rgba(255,255,255,0.5); font-size:10.5px; }
+    .sb-nav { padding:16px 12px; flex:1; }
+    .sb-nav a { display:flex; align-items:center; gap:12px; padding:11px 14px; border-radius:10px; color:rgba(255,255,255,0.65); font-size:13.5px; font-weight:500; text-decoration:none; margin-bottom:2px; transition:all 0.2s; }
+    .sb-nav a:hover { background:rgba(255,255,255,0.08); color:#fff; }
+    .sb-nav a.active { background:#2563eb; color:#fff; font-weight:600; }
+    .sb-nav a i { font-size:17px; width:20px; text-align:center; }
+    .sb-notif-count { background:#ef4444; color:#fff; font-size:10px; font-weight:700; border-radius:20px; padding:1px 6px; margin-left:auto; }
+    .sb-footer { padding:20px; border-top:1px solid rgba(255,255,255,0.08); text-align:center; }
+    .sb-footer-icon { width:56px; height:56px; margin:0 auto 10px; background:rgba(255,255,255,0.08); border-radius:50%; display:flex; align-items:center; justify-content:center; }
+    .sb-footer-icon svg { width:32px; height:32px; }
+    .sb-footer h6 { color:#fff; font-size:13px; font-weight:700; margin-bottom:2px; }
+    .sb-footer span { color:rgba(255,255,255,0.5); font-size:11px; }
+    .main-content { margin-left:230px; min-height:100vh; display:flex; flex-direction:column; }
+
+    /* TOPBAR */
+    .topbar { background:#fff; border-bottom:1px solid #e9ecef; padding:0 28px; height:68px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:99; }
+    .topbar-left { display:flex; align-items:center; gap:16px; }
+    .hamburger { background:none; border:none; cursor:pointer; font-size:20px; color:#6b7280; padding:0; }
+    .topbar-title h5 { font-size:17px; font-weight:700; color:#111827; margin:0 0 2px; }
+    .topbar-title span { font-size:12px; color:#9ca3af; }
+    .topbar-right { display:flex; align-items:center; gap:14px; }
+    .topbar-date,.topbar-time { display:flex; align-items:center; gap:6px; font-size:13px; color:#374151; font-weight:500; }
+    .topbar-date i,.topbar-time i { color:#6b7280; font-size:15px; }
+    /* NOTIFICATION DROPDOWN */
+    .notif-dropdown-wrap { position:relative; }
+    .notif-btn { position:relative; background:none; border:none; cursor:pointer; font-size:20px; color:#6b7280; padding:4px; display:flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:10px; transition:background 0.2s; }
+    .notif-btn:hover { background:#f3f4f6; }
+    .notif-badge { position:absolute; top:-2px; right:-2px; min-width:18px; height:18px; border-radius:50%; background:#ef4444; color:#fff; font-size:10px; font-weight:700; display:none; align-items:center; justify-content:center; border:2px solid #fff; padding:0 3px; }
+    .notif-dropdown { display:none; position:absolute; top:calc(100% + 10px); right:0; width:360px; background:#fff; border-radius:16px; box-shadow:0 8px 32px rgba(0,0,0,0.15); z-index:9999; border:1px solid #e9ecef; overflow:hidden; }
+    .notif-dropdown.open { display:block; animation:fadeDown 0.2s ease; }
+    @keyframes fadeDown { from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:translateY(0);} }
+    .nd-header { padding:14px 18px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #f3f4f6; }
+    .nd-header h6 { font-size:14px; font-weight:700; color:#111827; margin:0; }
+    .nd-mark-all { font-size:12px; color:#2563eb; font-weight:600; border:none; background:none; cursor:pointer; padding:0; }
+    .nd-mark-all:hover { text-decoration:underline; }
+    .nd-item { display:flex; align-items:flex-start; gap:12px; padding:12px 18px; border-bottom:1px solid #f9fafb; cursor:pointer; transition:background 0.15s; }
+    .nd-item:hover { background:#f8faff; }
+    .nd-item.unread { background:#f0f6ff; }
+    .nd-item:last-child { border-bottom:none; }
+    .nd-icon { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; }
+    .nd-icon.entry{background:#dbeafe;color:#2563eb;} .nd-icon.exit{background:#f0fdf4;color:#16a34a;} .nd-icon.alert{background:#fef2f2;color:#ef4444;} .nd-icon.visitor{background:#fdf4ff;color:#9333ea;} .nd-icon.info{background:#fff7ed;color:#f97316;} .nd-icon.default{background:#f3f4f6;color:#6b7280;}
+    .nd-content { flex:1; min-width:0; }
+    .nd-title { font-size:13px; font-weight:700; color:#111827; margin-bottom:2px; }
+    .nd-msg   { font-size:12px; color:#6b7280; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .nd-time  { font-size:11px; color:#9ca3af; margin-top:3px; }
+    .nd-dot   { width:8px; height:8px; border-radius:50%; background:#2563eb; flex-shrink:0; margin-top:5px; }
+    .nd-footer { padding:12px 18px; text-align:center; border-top:1px solid #f3f4f6; }
+    .nd-footer a { font-size:13px; font-weight:600; color:#2563eb; text-decoration:none; }
+    .nd-footer a:hover { text-decoration:underline; }
+    .nd-empty { padding:24px 18px; text-align:center; color:#9ca3af; font-size:13px; }
+    /* ADMIN DROPDOWN */
+    .admin-dropdown-wrap { position:relative; }
+    .admin-btn { display:flex; align-items:center; gap:8px; background:none; border:none; cursor:pointer; font-size:13.5px; font-weight:600; color:#374151; padding:6px 10px; border-radius:10px; transition:background 0.2s; }
+    .admin-btn:hover { background:#f3f4f6; }
+    .admin-avatar { width:36px; height:36px; border-radius:50%; background:#e5e7eb; display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0; }
+    .admin-avatar img { width:100%; height:100%; object-fit:cover; }
+    .admin-dropdown { display:none; position:absolute; top:calc(100% + 10px); right:0; width:230px; background:#fff; border-radius:14px; box-shadow:0 8px 32px rgba(0,0,0,0.15); z-index:9999; border:1px solid #e9ecef; overflow:hidden; }
+    .admin-dropdown.open { display:block; animation:fadeDown 0.2s ease; }
+    .ad-user-info { padding:16px 16px 12px; border-bottom:1px solid #f3f4f6; }
+    .ad-user-name  { font-size:13.5px; font-weight:700; color:#111827; margin-bottom:2px; }
+    .ad-user-email { font-size:12px; color:#6b7280; word-break:break-all; }
+    .ad-user-role  { display:inline-block; margin-top:6px; font-size:11px; font-weight:600; padding:2px 10px; border-radius:20px; background:#eff6ff; color:#2563eb; }
+    .ad-menu-item { display:flex; align-items:center; gap:10px; padding:11px 16px; font-size:13.5px; color:#374151; font-weight:500; cursor:pointer; transition:background 0.15s; border:none; background:none; width:100%; text-align:left; text-decoration:none; }
+    .ad-menu-item:hover { background:#f9fafb; color:#111827; }
+    .ad-menu-item i { font-size:16px; color:#6b7280; width:18px; text-align:center; }
+    .ad-divider { border:none; border-top:1px solid #f3f4f6; margin:4px 0; }
+    .ad-logout { color:#ef4444 !important; } .ad-logout i { color:#ef4444 !important; } .ad-logout:hover { background:#fef2f2 !important; }
+
+    /* PAGE */
+    .page-body { padding:24px 28px; flex:1; }
+    .top-action-row { display:flex; justify-content:flex-end; margin-bottom:18px; }
+    .btn-add-user { display:inline-flex; align-items:center; gap:8px; padding:0 22px; height:44px; background:#2563eb; color:#fff; border:none; border-radius:10px; font-family:"Poppins",sans-serif; font-size:13.5px; font-weight:700; cursor:pointer; box-shadow:0 4px 14px rgba(37,99,235,0.3); transition:background 0.2s; }
+    .btn-add-user:hover { background:#1d4ed8; }
+    .stat-row { display:flex; gap:14px; margin-bottom:20px; flex-wrap:wrap; }
+    .stat-card { background:#fff; border-radius:14px; box-shadow:0 1px 8px rgba(0,0,0,0.06); padding:18px 20px; display:flex; align-items:center; gap:14px; flex:1; min-width:140px; }
+    .stat-icon { width:52px; height:52px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:24px; color:#fff; flex-shrink:0; }
+    .stat-icon.blue{background:#3b82f6;} .stat-icon.green{background:#22c55e;} .stat-icon.orange{background:#f97316;} .stat-icon.red{background:#ef4444;} .stat-icon.purple{background:#a855f7;}
+    .stat-info .stat-label { font-size:12px; color:#6b7280; font-weight:500; margin-bottom:2px; }
+    .stat-info .stat-num   { font-size:26px; font-weight:800; color:#111827; line-height:1.1; }
+    .stat-info .stat-sub   { font-size:11.5px; margin-top:3px; color:#9ca3af; }
+    .stat-sub .up { color:#22c55e; font-weight:600; }
+    .filter-section { background:#fff; border-radius:16px; box-shadow:0 1px 8px rgba(0,0,0,0.06); padding:20px 24px 16px; margin-bottom:20px; }
+    .filter-section h6 { font-size:15px; font-weight:700; color:#111827; margin:0 0 16px; }
+    .filter-row { display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; }
+    .filter-group { display:flex; flex-direction:column; gap:6px; flex:1; min-width:140px; }
+    .filter-group label { font-size:12px; font-weight:600; color:#374151; }
+    .search-wrap { position:relative; }
+    .search-wrap input { width:100%; height:42px; border:1.5px solid #e2e8f0; border-radius:10px; padding:0 40px 0 12px; font-family:"Poppins",sans-serif; font-size:13px; color:#374151; outline:none; background:#fff; transition:border-color 0.2s; }
+    .search-wrap input::placeholder { color:#c4cdd6; }
+    .search-wrap input:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.1); }
+    .search-wrap i { position:absolute; right:12px; top:50%; transform:translateY(-50%); color:#9ca3af; font-size:15px; }
+    .f-select { width:100%; height:42px; border:1.5px solid #e2e8f0; border-radius:10px; padding:0 32px 0 12px; font-family:"Poppins",sans-serif; font-size:13px; color:#374151; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E") no-repeat right 12px center; -webkit-appearance:none; appearance:none; outline:none; cursor:pointer; }
+    .f-select:focus { border-color:#2563eb; }
+    .date-wrap { position:relative; }
+    .date-wrap input { width:100%; height:42px; border:1.5px solid #e2e8f0; border-radius:10px; padding:0 32px 0 12px; font-family:"Poppins",sans-serif; font-size:13px; color:#374151; outline:none; background:#fff; cursor:pointer; transition:border-color 0.2s; }
+    .date-wrap input:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.1); }
+    .date-wrap i { position:absolute; right:10px; top:50%; transform:translateY(-50%); color:#9ca3af; font-size:14px; pointer-events:none; }
+    .filter-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:14px; }
+    .btn-reset-f { display:inline-flex; align-items:center; gap:6px; padding:0 18px; height:42px; background:#fff; border:1.5px solid #e2e8f0; border-radius:10px; font-family:"Poppins",sans-serif; font-size:13px; font-weight:600; color:#374151; cursor:pointer; }
+    .btn-reset-f:hover { background:#f9fafb; }
+    .btn-apply { display:inline-flex; align-items:center; gap:6px; padding:0 22px; height:42px; background:#2563eb; border:none; border-radius:10px; font-family:"Poppins",sans-serif; font-size:13px; font-weight:700; color:#fff; cursor:pointer; box-shadow:0 3px 10px rgba(37,99,235,0.3); }
+    .btn-apply:hover { background:#1d4ed8; }
+    .table-card { background:#fff; border-radius:16px; box-shadow:0 1px 8px rgba(0,0,0,0.06); overflow:hidden; }
+    .table-header { padding:16px 22px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #f3f4f6; flex-wrap:wrap; gap:10px; }
+    .table-header h6 { font-size:15px; font-weight:700; color:#111827; margin:0; }
+    .btn-export { display:inline-flex; align-items:center; gap:6px; padding:0 14px; height:36px; border-radius:8px; font-family:"Poppins",sans-serif; font-size:12.5px; font-weight:600; cursor:pointer; text-decoration:none; border:none; }
+    .btn-excel{background:#f0fdf4;color:#16a34a;border:1.5px solid #bbf7d0;} .btn-excel:hover{background:#dcfce7;}
+    .users-table { width:100%; border-collapse:collapse; min-width:1000px; }
+    .users-table thead tr { background:#f9fafb; }
+    .users-table th { font-size:12px; font-weight:600; color:#6b7280; padding:12px 16px; text-align:left; border-bottom:1px solid #f3f4f6; white-space:nowrap; }
+    .users-table td { padding:13px 16px; border-bottom:1px solid #f9fafb; vertical-align:middle; font-size:13px; color:#374151; }
+    .users-table tr:last-child td { border-bottom:none; }
+    .users-table tr:hover td { background:#fafbff; }
+    .u-avatar { width:40px; height:40px; border-radius:50%; background:#e0e7ff; display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:700; color:#4f46e5; flex-shrink:0; }
+    .u-img { width:40px; height:40px; border-radius:50%; object-fit:cover; border:2px solid #e0e7ff; flex-shrink:0; }
+    .u-name  { font-size:13.5px; font-weight:700; color:#111827; margin-bottom:2px; }
+    .u-email { font-size:12px; color:#6b7280; }
+    .you-badge { display:inline-block; background:#f0fdf4; color:#16a34a; font-size:10.5px; font-weight:700; padding:1px 8px; border-radius:10px; margin-left:6px; vertical-align:middle; }
+    .role-badge { display:inline-block; padding:3px 12px; border-radius:20px; font-size:11.5px; font-weight:600; }
+    .rb-superadmin{background:#f5f3ff;color:#7c3aed;} .rb-administrator{background:#eff6ff;color:#2563eb;} .rb-operator{background:#f0fdf4;color:#16a34a;} .rb-securityguard{background:#fff7ed;color:#d97706;} .rb-viewer{background:#f3f4f6;color:#6b7280;}
+    .status-active   { display:inline-flex; align-items:center; gap:5px; font-size:12.5px; color:#22c55e; font-weight:600; }
+    .status-inactive { display:inline-flex; align-items:center; gap:5px; font-size:12.5px; color:#ef4444; font-weight:600; }
+    .sdot { width:7px; height:7px; border-radius:50%; background:currentColor; }
+    .ll-date { font-size:12.5px; color:#374151; font-weight:500; }
+    .ll-time { font-size:12px; color:#6b7280; }
+    .action-wrap { display:flex; align-items:center; gap:6px; }
+    .btn-edit { background:none; border:1.5px solid #e2e8f0; border-radius:8px; width:34px; height:34px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:#2563eb; font-size:15px; transition:all 0.2s; }
+    .btn-edit:hover { background:#eff6ff; border-color:#93c5fd; }
+    .btn-del  { background:none; border:1.5px solid #e2e8f0; border-radius:8px; width:34px; height:34px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:#ef4444; font-size:15px; transition:all 0.2s; }
+    .btn-del:hover { background:#fef2f2; border-color:#fca5a5; }
+    .empty-row td { text-align:center; color:#9ca3af; padding:40px; font-size:13px; }
+    .pagination-wrap { padding:14px 20px; display:flex; align-items:center; justify-content:space-between; border-top:1px solid #f3f4f6; flex-wrap:wrap; gap:10px; }
+    .showing-text { font-size:13px; color:#6b7280; }
+    .pagination { display:flex; gap:5px; list-style:none; margin:0; padding:0; }
+    .page-btn { width:34px; height:34px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:600; cursor:pointer; border:1.5px solid #e2e8f0; background:#fff; color:#374151; transition:all 0.2s; text-decoration:none; }
+    .page-btn:hover { background:#f3f4f6; }
+    .page-btn.active { background:#2563eb; color:#fff; border-color:#2563eb; }
+    .page-btn.dots { border:none; background:none; cursor:default; color:#9ca3af; }
+    /* MODALS */
+    .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:9999; align-items:center; justify-content:center; padding:20px; }
+    .modal-overlay.show { display:flex; }
+    .modal-box { background:#fff; border-radius:20px; padding:28px; max-width:540px; width:100%; box-shadow:0 20px 60px rgba(0,0,0,0.15); max-height:90vh; overflow-y:auto; }
+    .modal-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
+    .modal-header h5 { font-size:16px; font-weight:700; color:#111827; margin:0; }
+    .modal-close { background:#f3f4f6; border:none; border-radius:50%; width:32px; height:32px; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:16px; color:#374151; }
+    .m-label { font-size:13px; font-weight:600; color:#1f2937; margin-bottom:7px; display:block; }
+    .m-input { width:100%; height:44px; border:1.5px solid #e2e8f0; border-radius:10px; padding:0 13px; font-family:"Poppins",sans-serif; font-size:13.5px; color:#1f2937; outline:none; margin-bottom:14px; transition:border-color 0.2s; }
+    .m-input:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.1); }
+    .m-select { width:100%; height:44px; border:1.5px solid #e2e8f0; border-radius:10px; padding:0 32px 0 13px; font-family:"Poppins",sans-serif; font-size:13.5px; color:#1f2937; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E") no-repeat right 13px center; -webkit-appearance:none; appearance:none; outline:none; margin-bottom:14px; cursor:pointer; }
+    .m-select:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.1); }
+    .modal-btns { display:flex; gap:10px; justify-content:flex-end; margin-top:6px; }
+    .btn-cancel { padding:0 20px; height:42px; background:#fff; border:1.5px solid #e2e8f0; border-radius:10px; font-family:"Poppins",sans-serif; font-size:13.5px; font-weight:600; color:#374151; cursor:pointer; }
+    .btn-create { padding:0 22px; height:42px; background:#2563eb; border:none; border-radius:10px; font-family:"Poppins",sans-serif; font-size:13.5px; font-weight:700; color:#fff; cursor:pointer; box-shadow:0 3px 10px rgba(37,99,235,0.3); }
+    .btn-create:disabled { opacity:0.7; cursor:not-allowed; }
+    .btn-update { padding:0 22px; height:42px; background:#22c55e; border:none; border-radius:10px; font-family:"Poppins",sans-serif; font-size:13.5px; font-weight:700; color:#fff; cursor:pointer; box-shadow:0 3px 10px rgba(34,197,94,0.3); }
+    .btn-update:disabled { opacity:0.7; cursor:not-allowed; }
+    /* avatar upload */
+    .avatar-upload-wrap { display:flex; justify-content:center; margin-bottom:20px; }
+    .avatar-circle { position:relative; cursor:pointer; }
+    .avatar-img-wrap { width:80px; height:80px; border-radius:50%; background:#e0e7ff; display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:700; color:#4f46e5; overflow:hidden; border:3px solid #c7d2fe; }
+    .avatar-img-wrap img { width:100%; height:100%; object-fit:cover; display:none; }
+    .avatar-cam { position:absolute; bottom:0; right:0; width:26px; height:26px; background:#2563eb; border-radius:50%; display:flex; align-items:center; justify-content:center; border:2px solid #fff; }
+    .avatar-cam i { font-size:11px; color:#fff; }
+    .page-footer { text-align:center; padding:16px; font-size:12.5px; color:#9ca3af; border-top:1px solid #e9ecef; background:#fff; }
+    @media(max-width:991.98px){ .sidebar{transform:translateX(-100%); transition:transform 0.3s;} .sidebar.open{transform:translateX(0);} .main-content{margin-left:0;} }
+  </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+  <div class="sb-brand">
+    <div class="sb-brand-icon">
+      <svg viewBox="0 0 32 32" fill="none"><path d="M16 3L4 8v10c0 7 5.5 13.5 12 15.5C22.5 31.5 28 25 28 18V8L16 3z" fill="rgba(59,130,246,0.3)" stroke="#3b82f6" stroke-width="1.5"/><rect x="7" y="16" width="18" height="9" rx="2.5" fill="white" opacity="0.9"/><path d="M9 16l2.5-5h9l2.5 5" fill="white" opacity="0.6"/><circle cx="11" cy="25" r="2.5" fill="#3b82f6"/><circle cx="21" cy="25" r="2.5" fill="#3b82f6"/></svg>
+    </div>
+    <div class="sb-brand-text"><h6>Vehicle Entry System</h6><span>ANPR Dashboard</span></div>
+  </div>
+  <nav class="sb-nav">
+    <a href="dashboard.html"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+    <a href="add_vehicle.html"><i class="bi bi-plus-circle"></i> Add Vehicle</a>
+    <a href="vehicles.html"><i class="bi bi-car-front"></i> Vehicles</a>
+    <a href="visitors.html"><i class="bi bi-people"></i> Visitors</a>
+    <a href="entry_exit_records.html"><i class="bi bi-arrow-left-right"></i> Entry / Exit Records</a>
+    <a href="reports.html"><i class="bi bi-file-earmark-bar-graph"></i> Reports</a>
+    <a href="analytics.html"><i class="bi bi-bar-chart-line"></i> Analytics</a>
+    <a href="blacklisted_vehicles.html"><i class="bi bi-shield-x"></i> Blacklisted Vehicles</a>
+    <a href="notifications.html"><i class="bi bi-bell"></i> Notifications <span class="sb-notif-count" id="sidebarNotifCount">0</span></a>
+    <a href="settings.html"><i class="bi bi-gear"></i> Settings</a>
+    <a href="users.html" class="active"><i class="bi bi-person-circle"></i> Users</a>
+    <a href="anpr_gate.html"><i class="bi bi-person-circle"></i> ANPR Gate</a>
+  </nav>
+  <div class="sb-footer">
+    <div class="sb-footer-icon">
+      <svg viewBox="0 0 40 40" fill="none"><path d="M20 4L6 10v12c0 8.5 6 16 14 18.5C28 38 34 30.5 34 22V10L20 4z" fill="rgba(59,130,246,0.2)" stroke="#3b82f6" stroke-width="1.5"/><rect x="9" y="21" width="22" height="11" rx="3" fill="#3b82f6" opacity="0.7"/><path d="M11 21l3.5-7h11l3.5 7" fill="#3b82f6" opacity="0.5"/><circle cx="14" cy="32" r="3" fill="white"/><circle cx="26" cy="32" r="3" fill="white"/></svg>
+    </div>
+    <h6>Your Company</h6><span>Smart &amp; Secure Campus</span>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="hamburger" onclick="document.getElementById('sidebar').classList.toggle('open')"><i class="bi bi-list"></i></button>
+      <div class="topbar-title"><h5>Users</h5><span>Dashboard &gt; Users</span></div>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-date"><i class="bi bi-calendar3"></i><span id="topDate"></span></div>
+      <div class="topbar-time"><i class="bi bi-clock"></i><span id="topTime"></span></div>
+
+      <!-- NOTIFICATION DROPDOWN -->
+      <div class="notif-dropdown-wrap">
+        <button class="notif-btn" onclick="toggleNotifDropdown()"><i class="bi bi-bell"></i><span class="notif-badge" id="topbarUnreadBadge">0</span></button>
+        <div class="notif-dropdown" id="notifDropdown">
+          <div class="nd-header"><h6>Notifications</h6><button class="nd-mark-all" onclick="markAllReadTopbar()">Mark all as read</button></div>
+          <div id="ndList"><div class="nd-empty">Loading...</div></div>
+          <div class="nd-footer"><a href="notifications.html">View All Notifications</a></div>
+        </div>
+      </div>
+
+      <!-- ADMIN DROPDOWN -->
+      <div class="admin-dropdown-wrap">
+        <button class="admin-btn" onclick="toggleAdminDropdown()">
+          <div class="admin-avatar"><i class="bi bi-person-fill" style="font-size:20px;color:#9ca3af;" id="topAvatarIcon"></i><img id="topAvatarImg" style="display:none;width:100%;height:100%;object-fit:cover;" src=""/></div>
+          <span id="topUserName">Admin</span><i class="bi bi-chevron-down" style="font-size:11px;"></i>
+        </button>
+        <div class="admin-dropdown" id="adminDropdown">
+          <div class="ad-user-info"><div class="ad-user-name" id="adUserName">Admin</div><div class="ad-user-email" id="adUserEmail">admin@yourcompany.com</div><span class="ad-user-role" id="adUserRole">Super Admin</span></div>
+          <a href="#" class="ad-menu-item"><i class="bi bi-person-circle"></i> My Profile</a>
+          <a href="settings.html" class="ad-menu-item"><i class="bi bi-gear"></i> Settings</a>
+          <a href="#" class="ad-menu-item"><i class="bi bi-question-circle"></i> Help &amp; Support</a>
+          <hr class="ad-divider"/>
+          <button class="ad-menu-item ad-logout" onclick="logout()"><i class="bi bi-box-arrow-right"></i> Logout</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-body">
+
+    <div class="top-action-row">
+      <button class="btn-add-user" onclick="openAddModal()"><i class="bi bi-plus-lg"></i> Add New User</button>
+    </div>
+
+    <!-- STAT CARDS -->
+    <div class="stat-row">
+      <div class="stat-card"><div class="stat-icon blue"><i class="bi bi-people-fill"></i></div><div class="stat-info"><div class="stat-label">Total Users</div><div class="stat-num" id="statTotal">--</div><div class="stat-sub"><span class="up">↑ 14%</span> from last 30 days</div></div></div>
+      <div class="stat-card"><div class="stat-icon green"><i class="bi bi-person-plus-fill"></i></div><div class="stat-info"><div class="stat-label">Added This Month</div><div class="stat-num" id="statAdded">--</div><div class="stat-sub"><span class="up">↑ 20%</span> from last month</div></div></div>
+      <div class="stat-card"><div class="stat-icon orange"><i class="bi bi-shield-fill-check"></i></div><div class="stat-info"><div class="stat-label">Active Users</div><div class="stat-num" id="statActive">--</div><div class="stat-sub" id="statActivePct">--% of total users</div></div></div>
+      <div class="stat-card"><div class="stat-icon red"><i class="bi bi-person-x-fill"></i></div><div class="stat-info"><div class="stat-label">Inactive Users</div><div class="stat-num" id="statInactive">--</div><div class="stat-sub" id="statInactivePct">--% of total users</div></div></div>
+      <div class="stat-card"><div class="stat-icon purple"><i class="bi bi-person-badge-fill"></i></div><div class="stat-info"><div class="stat-label">Roles</div><div class="stat-num" id="statRoles">--</div><div class="stat-sub">Total user roles</div></div></div>
+    </div>
+
+    <!-- FILTER -->
+    <div class="filter-section">
+      <h6>Filter Users</h6>
+      <div class="filter-row">
+        <div class="filter-group" style="flex:1.5;">
+          <label>Search User</label>
+          <div class="search-wrap"><input type="text" id="searchInput" placeholder="Search by name, email or phone..."/><i class="bi bi-search"></i></div>
+        </div>
+        <div class="filter-group"><label>Role</label><select class="f-select" id="filterRole"><option value="">All Roles</option><option value="Super Admin">Super Admin</option><option value="Administrator">Administrator</option><option value="Operator">Operator</option><option value="Security Guard">Security Guard</option><option value="Viewer">Viewer</option></select></div>
+        <div class="filter-group"><label>Department</label><select class="f-select" id="filterDept"><option value="">All Departments</option></select></div>
+        <div class="filter-group"><label>Status</label><select class="f-select" id="filterStatus"><option value="">All Status</option><option value="Active">Active</option><option value="Inactive">Inactive</option></select></div>
+        <div class="filter-group"><label>Created From</label><div class="date-wrap"><input type="date" id="filterDateFrom"/><i class="bi bi-calendar3"></i></div></div>
+        <div class="filter-group"><label>Created To</label><div class="date-wrap"><input type="date" id="filterDateTo"/><i class="bi bi-calendar3"></i></div></div>
+      </div>
+      <div class="filter-actions">
+        <button class="btn-reset-f" onclick="resetFilters()"><i class="bi bi-arrow-counterclockwise"></i> Reset</button>
+        <button class="btn-apply" onclick="loadUsers(1)"><i class="bi bi-funnel-fill"></i> Apply Filters</button>
+      </div>
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-card">
+      <div class="table-header">
+        <h6>Users List</h6>
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+          <span style="font-size:13px;color:#6b7280;">Total: <strong id="totalCount">--</strong></span>
+          <a href="#" class="btn-export btn-excel" onclick="event.preventDefault();alert('Export coming soon!')"><i class="bi bi-file-earmark-excel-fill"></i> Export Excel</a>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="users-table">
+          <thead>
+            <tr><th>#</th><th>User Details</th><th>Role</th><th>Department</th><th>Phone</th><th>Email</th><th>Status</th><th>Last Login</th><th>Action</th></tr>
+          </thead>
+          <tbody id="usersTableBody"><tr class="empty-row"><td colspan="9">Loading users...</td></tr></tbody>
+        </table>
+      </div>
+      <div class="pagination-wrap">
+        <span class="showing-text" id="showingText">Showing 0 entries</span>
+        <ul class="pagination" id="paginationEl"></ul>
+      </div>
+    </div>
+
+  </div>
+  <div class="page-footer">© 2025 Vehicle Entry System. All Rights Reserved.</div>
+</div>
+
+<!-- ADD USER MODAL -->
+<div class="modal-overlay" id="addUserModal" onclick="closeModalOutside(event,'addUserModal')">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h5><i class="bi bi-person-plus-fill me-2 text-primary"></i>Add New User</h5>
+      <button class="modal-close" onclick="closeAddModal()"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="avatar-upload-wrap">
+      <div class="avatar-circle" onclick="document.getElementById('addProfileImg').click()">
+        <div class="avatar-img-wrap" id="addAvatarWrap"><span id="addAvatarInitials">?</span><img id="addAvatarImg" src=""/></div>
+        <div class="avatar-cam"><i class="bi bi-camera-fill"></i></div>
+      </div>
+      <input type="file" id="addProfileImg" accept="image/*" style="display:none;" onchange="previewAvatar(this,'addAvatarWrap','addAvatarImg','addAvatarInitials')"/>
+    </div>
+    <div class="row g-2">
+      <div class="col-md-6"><label class="m-label">Full Name <span style="color:#ef4444;">*</span></label><input type="text" class="m-input" id="addFullName" placeholder="Enter full name" oninput="updateInitials(this.value,'addAvatarInitials')"/></div>
+      <div class="col-md-6"><label class="m-label">Email Address <span style="color:#ef4444;">*</span></label><input type="email" class="m-input" id="addEmail" placeholder="Enter email address"/></div>
+      <div class="col-md-6"><label class="m-label">Mobile Number</label><input type="text" class="m-input" id="addMobile" placeholder="Enter mobile number" maxlength="10"/></div>
+      <div class="col-md-6"><label class="m-label">Role <span style="color:#ef4444;">*</span></label><select class="m-select" id="addRole"><option value="" disabled selected>Select role</option><option value="Super Admin">Super Admin</option><option value="Administrator">Administrator</option><option value="Operator">Operator</option><option value="Security Guard">Security Guard</option><option value="Viewer">Viewer</option></select></div>
+      <div class="col-md-6"><label class="m-label">Department</label><select class="m-select" id="addDept"><option value="">Select department</option></select></div>
+      <div class="col-md-6"><label class="m-label">Password <span style="color:#ef4444;">*</span></label><input type="password" class="m-input" id="addPassword" placeholder="Enter password"/></div>
+    </div>
+    <div id="addModalError" class="alert alert-danger py-2 px-3 mt-2 d-none" style="font-size:13px;border-radius:10px;"></div>
+    <div class="modal-btns mt-2">
+      <button class="btn-cancel" onclick="closeAddModal()">Cancel</button>
+      <button class="btn-create" id="createBtn" onclick="submitAddUser()"><i class="bi bi-check-lg me-1"></i> Create User</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT USER MODAL -->
+<div class="modal-overlay" id="editUserModal" onclick="closeModalOutside(event,'editUserModal')">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h5><i class="bi bi-pencil-fill me-2 text-success"></i>Edit User</h5>
+      <button class="modal-close" onclick="closeEditModal()"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="avatar-upload-wrap">
+      <div class="avatar-circle" onclick="document.getElementById('editProfileImg').click()">
+        <div class="avatar-img-wrap" id="editAvatarWrap"><span id="editAvatarInitials">?</span><img id="editAvatarImg" src=""/></div>
+        <div class="avatar-cam"><i class="bi bi-camera-fill"></i></div>
+      </div>
+      <input type="file" id="editProfileImg" accept="image/*" style="display:none;" onchange="previewAvatar(this,'editAvatarWrap','editAvatarImg','editAvatarInitials')"/>
+    </div>
+    <input type="hidden" id="editUserId"/>
+    <div class="row g-2">
+      <div class="col-md-6"><label class="m-label">Full Name <span style="color:#ef4444;">*</span></label><input type="text" class="m-input" id="editFullName" placeholder="Enter full name" oninput="updateInitials(this.value,'editAvatarInitials')"/></div>
+      <div class="col-md-6"><label class="m-label">Email Address <span style="color:#ef4444;">*</span></label><input type="email" class="m-input" id="editEmail" placeholder="Enter email address"/></div>
+      <div class="col-md-6"><label class="m-label">Mobile Number</label><input type="text" class="m-input" id="editMobile" placeholder="Enter mobile number" maxlength="10"/></div>
+      <div class="col-md-6"><label class="m-label">Role <span style="color:#ef4444;">*</span></label><select class="m-select" id="editRole"><option value="" disabled>Select role</option><option value="Super Admin">Super Admin</option><option value="Administrator">Administrator</option><option value="Operator">Operator</option><option value="Security Guard">Security Guard</option><option value="Viewer">Viewer</option></select></div>
+      <div class="col-md-6"><label class="m-label">Department</label><select class="m-select" id="editDept"><option value="">Select department</option></select></div>
+      <div class="col-md-6"><label class="m-label">Status</label><select class="m-select" id="editStatus"><option value="Active">Active</option><option value="Inactive">Inactive</option></select></div>
+      <div class="col-12"><label class="m-label">New Password <span style="font-size:11px;color:#9ca3af;font-weight:400;">(leave blank to keep current)</span></label><input type="password" class="m-input" id="editPassword" placeholder="Enter new password (optional)"/></div>
+    </div>
+    <div id="editModalError" class="alert alert-danger py-2 px-3 mt-2 d-none" style="font-size:13px;border-radius:10px;"></div>
+    <div class="modal-btns mt-2">
+      <button class="btn-cancel" onclick="closeEditModal()">Cancel</button>
+      <button class="btn-update" id="updateBtn" onclick="submitEditUser()"><i class="bi bi-check-lg me-1"></i> Update User</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  function updateClock(){
+    const now=new Date();
+    document.getElementById('topDate').textContent=now.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+    let h=now.getHours(),m=now.getMinutes(),s=now.getSeconds(),ap=h>=12?'PM':'AM';
+    h=h%12||12;
+    document.getElementById('topTime').textContent=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+' '+ap;
+  }
+  updateClock(); setInterval(updateClock,1000);
+
+  // TOPBAR
+  const storedUser=localStorage.getItem('loggedInUser');
+  let loggedInId=null;
+  if(storedUser){
+    const u=JSON.parse(storedUser);
+    document.getElementById('topUserName').textContent=u.full_name||'Admin';
+    document.getElementById('adUserName').textContent=u.full_name||'Admin';
+    document.getElementById('adUserEmail').textContent=u.email||'';
+    document.getElementById('adUserRole').textContent=u.role||'Admin';
+    loggedInId=u.user_id;
+    if(u.profile_image){ document.getElementById('topAvatarImg').src='http://127.0.0.1:5000/'+u.profile_image; document.getElementById('topAvatarImg').style.display='block'; document.getElementById('topAvatarIcon').style.display='none'; }
+  }
+
+  function logout(){ if(confirm('Are you sure you want to logout?')){ localStorage.removeItem('loggedInUser'); window.location.href='login.html'; } }
+  function toggleNotifDropdown(){ const dd=document.getElementById('notifDropdown'); dd.classList.toggle('open'); document.getElementById('adminDropdown').classList.remove('open'); if(dd.classList.contains('open')) loadTopbarNotifications(); }
+  function toggleAdminDropdown(){ document.getElementById('adminDropdown').classList.toggle('open'); document.getElementById('notifDropdown').classList.remove('open'); }
+  document.addEventListener('click',function(e){ if(!e.target.closest('.notif-dropdown-wrap')) document.getElementById('notifDropdown').classList.remove('open'); if(!e.target.closest('.admin-dropdown-wrap')) document.getElementById('adminDropdown').classList.remove('open'); });
+
+  function getNotifIcon(type){ const map={'Entry':'entry bi-box-arrow-in-right','Exit':'exit bi-box-arrow-right','Alert':'alert bi-exclamation-triangle-fill','Visitor':'visitor bi-person-fill','Info':'info bi-info-circle-fill'}; const parts=(map[type]||'default bi-bell-fill').split(' '); return `<div class="nd-icon ${parts[0]}"><i class="bi ${parts[1]}"></i></div>`; }
+
+  function loadTopbarNotifications(){
+    fetch('http://127.0.0.1:5000/api/notifications/topbar').then(r=>r.json()).then(function(data){
+      if(!data.success) return;
+      const count=data.unread_count;
+      const badge=document.getElementById('topbarUnreadBadge');
+      if(count>0){ badge.textContent=count>9?'9+':count; badge.style.display='flex'; } else { badge.style.display='none'; }
+      const sb=document.getElementById('sidebarNotifCount'); if(sb) sb.textContent=count;
+      const list=document.getElementById('ndList');
+      if(!data.notifications||data.notifications.length===0){ list.innerHTML='<div class="nd-empty">No notifications yet</div>'; return; }
+      let html='';
+      data.notifications.forEach(function(n){ const isUnread=n.status==='Unread'; html+=`<div class="nd-item ${isUnread?'unread':''}" onclick="markNotifRead(${n.notification_id})">${getNotifIcon(n.notification_type)}<div class="nd-content"><div class="nd-title">${n.title}</div><div class="nd-msg">${n.message}</div><div class="nd-time"><i class="bi bi-clock" style="font-size:10px;"></i> ${n.created_at}</div></div>${isUnread?'<div class="nd-dot"></div>':''}</div>`; });
+      list.innerHTML=html;
+    }).catch(function(){ document.getElementById('ndList').innerHTML='<div class="nd-empty">Cannot connect to server</div>'; });
+  }
+  function markNotifRead(id){ fetch(`http://127.0.0.1:5000/api/notifications/${id}/read`,{method:'PATCH'}).then(r=>r.json()).then(function(){ loadTopbarNotifications(); }); }
+  function markAllReadTopbar(){ fetch('http://127.0.0.1:5000/api/notifications/read-all',{method:'PATCH'}).then(r=>r.json()).then(function(){ loadTopbarNotifications(); }); }
+  loadTopbarNotifications(); setInterval(loadTopbarNotifications,30000);
+
+  // Load departments
+  fetch('http://127.0.0.1:5000/api/departments').then(r=>r.json()).then(function(data){
+    if(data.success){
+      ['filterDept','addDept','editDept'].forEach(function(id){
+        const sel=document.getElementById(id);
+        if(!sel) return;
+        data.departments.forEach(function(d){ const opt=document.createElement('option'); opt.value=d.department_id; opt.textContent=d.department_name; sel.appendChild(opt); });
+      });
+    }
+  });
+
+  let currentPage=1;
+  function getInitials(name){ if(!name) return '?'; return name.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase(); }
+  function updateInitials(name,spanId){ const el=document.getElementById(spanId); if(el) el.textContent=name.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase()||'?'; }
+  function previewAvatar(input,wrapId,imgId,initId){ if(input.files&&input.files[0]){ const reader=new FileReader(); reader.onload=function(e){ const img=document.getElementById(imgId); img.src=e.target.result; img.style.display='block'; document.getElementById(initId).style.display='none'; }; reader.readAsDataURL(input.files[0]); } }
+  function getRoleBadge(role){ const map={'Super Admin':'rb-superadmin','Administrator':'rb-administrator','Operator':'rb-operator','Security Guard':'rb-securityguard','Viewer':'rb-viewer'}; return `<span class="role-badge ${map[role]||'rb-viewer'}">${role||'-'}</span>`; }
+  function getAvatarHtml(u){ if(u.profile_image){ return `<img class="u-img" src="http://127.0.0.1:5000/${u.profile_image}" alt="${u.full_name}" onerror="this.outerHTML='<div class=\\'u-avatar\\'>${getInitials(u.full_name)}</div>'">`; } return `<div class="u-avatar">${getInitials(u.full_name)}</div>`; }
+
+  function loadUsers(page){
+    currentPage=page||1;
+    const search=document.getElementById('searchInput').value.trim();
+    const role  =document.getElementById('filterRole').value;
+    const dept  =document.getElementById('filterDept').value;
+    const status=document.getElementById('filterStatus').value;
+    let url=`http://127.0.0.1:5000/api/users?page=${currentPage}`;
+    if(search) url+=`&search=${encodeURIComponent(search)}`;
+    if(role)   url+=`&role=${encodeURIComponent(role)}`;
+    if(dept)   url+=`&department_id=${dept}`;
+    if(status) url+=`&status=${encodeURIComponent(status)}`;
+    document.getElementById('usersTableBody').innerHTML='<tr class="empty-row"><td colspan="9">Loading...</td></tr>';
+    fetch(url).then(r=>r.json()).then(function(data){
+      if(!data.success){ console.error(data.message); return; }
+      const total=data.stats.total;
+      document.getElementById('statTotal').textContent   =total;
+      document.getElementById('statAdded').textContent   =data.stats.added;
+      document.getElementById('statActive').textContent  =data.stats.active;
+      document.getElementById('statInactive').textContent=data.stats.inactive;
+      document.getElementById('statRoles').textContent   =data.stats.roles;
+      document.getElementById('statActivePct').textContent  =(total>0?Math.round(data.stats.active/total*100):0)+'% of total users';
+      document.getElementById('statInactivePct').textContent=(total>0?Math.round(data.stats.inactive/total*100):0)+'% of total users';
+      document.getElementById('totalCount').textContent  =data.total;
+      const start=(currentPage-1)*data.per_page+1;
+      const end=Math.min(currentPage*data.per_page,data.total);
+      document.getElementById('showingText').textContent=data.total===0?'No users found':`Showing ${start} to ${end} of ${data.total} entries`;
+      const tbody=document.getElementById('usersTableBody'); tbody.innerHTML='';
+      if(data.users.length===0){ tbody.innerHTML='<tr class="empty-row"><td colspan="9">No users found.</td></tr>'; return; }
+      data.users.forEach(function(u,i){
+        const serial=(currentPage-1)*data.per_page+i+1;
+        const isMe=u.user_id===loggedInId;
+        const statusBadge=u.status==='Active'?`<div class="status-active"><span class="sdot"></span> Active</div>`:`<div class="status-inactive"><span class="sdot"></span> Inactive</div>`;
+        let llDate='-',llTime='';
+        if(u.last_login){ const lp=u.last_login.split(' '); llDate=lp.slice(0,3).join(' '); llTime=lp.slice(3).join(' '); }
+        tbody.insertAdjacentHTML('beforeend',`
+          <tr>
+            <td style="font-weight:600;color:#6b7280;">${serial}</td>
+            <td style="min-width:200px;"><div style="display:flex;align-items:center;gap:10px;">${getAvatarHtml(u)}<div><div class="u-name">${u.full_name}${isMe?'<span class="you-badge">You</span>':''}</div><div class="u-email">${u.email}</div></div></div></td>
+            <td>${getRoleBadge(u.role)}</td>
+            <td style="font-size:13px;">${u.department_name||'-'}</td>
+            <td style="font-size:13px;">${u.mobile||u.mobile_no||'-'}</td>
+            <td style="font-size:13px;color:#2563eb;">${u.email}</td>
+            <td>${statusBadge}</td>
+            <td><div class="ll-date">${llDate}</div><div class="ll-time">${llTime}</div></td>
+            <td><div class="action-wrap">
+              <button class="btn-edit" title="Edit" onclick='openEditModal(${JSON.stringify(u)})'><i class="bi bi-pencil-fill"></i></button>
+              <button class="btn-del" title="Delete" ${isMe?'disabled style="opacity:0.4;cursor:not-allowed;"':''} onclick="deleteUser(${u.user_id})"><i class="bi bi-trash-fill"></i></button>
+            </div></td>
+          </tr>`);
+      });
+      buildPagination(data.total_pages,currentPage);
+    }).catch(function(err){ console.error(err); document.getElementById('usersTableBody').innerHTML='<tr class="empty-row"><td colspan="9">Cannot connect to server.</td></tr>'; });
+  }
+
+  function buildPagination(totalPages,current){
+    const el=document.getElementById('paginationEl'); el.innerHTML='';
+    if(totalPages<=1) return;
+    el.insertAdjacentHTML('beforeend',`<li><a class="page-btn" href="#" onclick="event.preventDefault();if(${current}>1)loadUsers(${current-1})"><i class="bi bi-chevron-left"></i></a></li>`);
+    for(let p=1;p<=totalPages;p++){ if(totalPages>7&&p>3&&p<totalPages-1&&Math.abs(p-current)>1){ if(p===4) el.insertAdjacentHTML('beforeend','<li><span class="page-btn dots">...</span></li>'); continue; } el.insertAdjacentHTML('beforeend',`<li><a class="page-btn ${p===current?'active':''}" href="#" onclick="event.preventDefault();loadUsers(${p})">${p}</a></li>`); }
+    el.insertAdjacentHTML('beforeend',`<li><a class="page-btn" href="#" onclick="event.preventDefault();if(${current}<${totalPages})loadUsers(${current+1})"><i class="bi bi-chevron-right"></i></a></li>`);
+  }
+
+  function resetFilters(){ document.getElementById('searchInput').value=''; document.getElementById('filterRole').value=''; document.getElementById('filterDept').value=''; document.getElementById('filterStatus').value=''; document.getElementById('filterDateFrom').value=''; document.getElementById('filterDateTo').value=''; loadUsers(1); }
+
+  function deleteUser(id){ if(confirm('Are you sure you want to delete this user?')){ fetch(`http://127.0.0.1:5000/api/users/${id}`,{method:'DELETE'}).then(r=>r.json()).then(function(data){ if(data.success) loadUsers(currentPage); else alert('Error: '+data.message); }); } }
+
+  // ── ADD MODAL ──
+  function openAddModal(){ document.getElementById('addUserModal').classList.add('show'); document.getElementById('addModalError').classList.add('d-none'); resetAvatarPreview('addAvatarWrap','addAvatarImg','addAvatarInitials','addProfileImg'); }
+  function closeAddModal(){ document.getElementById('addUserModal').classList.remove('show'); ['addFullName','addEmail','addMobile','addPassword'].forEach(id=>document.getElementById(id).value=''); ['addRole','addDept'].forEach(id=>document.getElementById(id).value=''); resetAvatarPreview('addAvatarWrap','addAvatarImg','addAvatarInitials','addProfileImg'); }
+
+  function submitAddUser(){
+    const name=document.getElementById('addFullName').value.trim();
+    const email=document.getElementById('addEmail').value.trim();
+    const role=document.getElementById('addRole').value;
+    const pass=document.getElementById('addPassword').value.trim();
+    const errEl=document.getElementById('addModalError');
+    if(!name){ errEl.textContent='Please enter full name.'; errEl.classList.remove('d-none'); return; }
+    if(!email){ errEl.textContent='Please enter email address.'; errEl.classList.remove('d-none'); return; }
+    if(!role){ errEl.textContent='Please select a role.'; errEl.classList.remove('d-none'); return; }
+    if(!pass){ errEl.textContent='Please enter a password.'; errEl.classList.remove('d-none'); return; }
+    const btn=document.getElementById('createBtn');
+    btn.disabled=true; btn.innerHTML='<i class="bi bi-hourglass-split"></i> Creating...';
+    fetch('http://127.0.0.1:5000/api/users',{ method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ full_name:name, email:email, mobile:document.getElementById('addMobile').value.trim(), role:role, department_id:document.getElementById('addDept').value||null, password:pass }) })
+    .then(r=>r.json()).then(function(data){
+      if(!data.success) throw new Error(data.message||'Something went wrong.');
+      const newId=data.user_id;
+      const imgFile=document.getElementById('addProfileImg').files[0];
+      if(imgFile&&newId){ const fd=new FormData(); fd.append('profile_image',imgFile); return fetch(`http://127.0.0.1:5000/api/users/${newId}/upload-image`,{method:'POST',body:fd}); }
+    }).then(function(){ btn.disabled=false; btn.innerHTML='<i class="bi bi-check-lg me-1"></i> Create User'; closeAddModal(); loadUsers(1); })
+    .catch(function(err){ btn.disabled=false; btn.innerHTML='<i class="bi bi-check-lg me-1"></i> Create User'; errEl.textContent=err.message||'Cannot connect to server.'; errEl.classList.remove('d-none'); });
+  }
+
+  // ── EDIT MODAL ──
+  function openEditModal(user){
+    document.getElementById('editUserModal').classList.add('show');
+    document.getElementById('editModalError').classList.add('d-none');
+    document.getElementById('editUserId').value   =user.user_id;
+    document.getElementById('editFullName').value =user.full_name||'';
+    document.getElementById('editEmail').value    =user.email||'';
+    document.getElementById('editMobile').value   =user.mobile||user.mobile_no||'';
+    document.getElementById('editRole').value     =user.role||'';
+    document.getElementById('editDept').value     =user.department_id||'';
+    document.getElementById('editStatus').value   =user.status||'Active';
+    document.getElementById('editPassword').value ='';
+    const editImg=document.getElementById('editAvatarImg');
+    const editInit=document.getElementById('editAvatarInitials');
+    if(user.profile_image){ editImg.src=`http://127.0.0.1:5000/${user.profile_image}`; editImg.style.display='block'; editInit.style.display='none'; }
+    else { editImg.style.display='none'; editInit.style.display='block'; editInit.textContent=getInitials(user.full_name); }
+    document.getElementById('editProfileImg').value='';
+  }
+  function closeEditModal(){ document.getElementById('editUserModal').classList.remove('show'); }
+
+  function submitEditUser(){
+    const id   =document.getElementById('editUserId').value;
+    const name =document.getElementById('editFullName').value.trim();
+    const email=document.getElementById('editEmail').value.trim();
+    const role =document.getElementById('editRole').value;
+    const errEl=document.getElementById('editModalError');
+    if(!name){ errEl.textContent='Please enter full name.'; errEl.classList.remove('d-none'); return; }
+    if(!email){ errEl.textContent='Please enter email address.'; errEl.classList.remove('d-none'); return; }
+    if(!role){ errEl.textContent='Please select a role.'; errEl.classList.remove('d-none'); return; }
+    const btn=document.getElementById('updateBtn');
+    btn.disabled=true; btn.innerHTML='<i class="bi bi-hourglass-split"></i> Updating...';
+    const payload={ full_name:name, email:email, mobile:document.getElementById('editMobile').value.trim(), role:role, department_id:document.getElementById('editDept').value||null, status:document.getElementById('editStatus').value };
+    const newPass=document.getElementById('editPassword').value.trim();
+    if(newPass) payload.password=newPass;
+    fetch(`http://127.0.0.1:5000/api/users/${id}`,{ method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) })
+    .then(r=>r.json()).then(function(data){
+      if(!data.success) throw new Error(data.message||'Update failed.');
+      const imgFile=document.getElementById('editProfileImg').files[0];
+      if(imgFile){ const fd=new FormData(); fd.append('profile_image',imgFile); return fetch(`http://127.0.0.1:5000/api/users/${id}/upload-image`,{method:'POST',body:fd}); }
+    }).then(function(){ btn.disabled=false; btn.innerHTML='<i class="bi bi-check-lg me-1"></i> Update User'; closeEditModal(); loadUsers(currentPage); })
+    .catch(function(err){ btn.disabled=false; btn.innerHTML='<i class="bi bi-check-lg me-1"></i> Update User'; errEl.textContent=err.message||'Cannot connect to server.'; errEl.classList.remove('d-none'); });
+  }
+
+  function resetAvatarPreview(wrapId,imgId,initId,fileId){ const img=document.getElementById(imgId); img.src=''; img.style.display='none'; document.getElementById(initId).textContent='?'; document.getElementById(initId).style.display='block'; if(fileId) document.getElementById(fileId).value=''; }
+  function closeModalOutside(e,modalId){ if(e.target===document.getElementById(modalId)){ if(modalId==='addUserModal') closeAddModal(); else closeEditModal(); } }
+
+  document.getElementById('addMobile').addEventListener('input',function(){ this.value=this.value.replace(/\D/g,''); });
+  document.getElementById('editMobile').addEventListener('input',function(){ this.value=this.value.replace(/\D/g,''); });
+  document.getElementById('searchInput').addEventListener('keyup',function(e){ if(e.key==='Enter') loadUsers(1); });
+
+  loadUsers(1);
+</script>
+</body>
+</html>

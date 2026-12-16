@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard - Vehicle Entry System</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:"Poppins",sans-serif; background:#f5f7fb; overflow-x:hidden; }
+    .sidebar { width:230px; min-height:100vh; background:#0d1b3e; position:fixed; top:0; left:0; display:flex; flex-direction:column; z-index:100; }
+    .sb-brand { padding:20px 20px 16px; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; gap:12px; }
+    .sb-brand-icon { width:44px; height:44px; background:rgba(255,255,255,0.1); border-radius:12px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .sb-brand-icon svg { width:26px; height:26px; }
+    .sb-brand-text h6 { color:#fff; font-size:13px; font-weight:700; margin:0 0 2px; line-height:1.2; }
+    .sb-brand-text span { color:rgba(255,255,255,0.5); font-size:10.5px; }
+    .sb-nav { padding:16px 12px; flex:1; }
+    .sb-nav a { display:flex; align-items:center; gap:12px; padding:11px 14px; border-radius:10px; color:rgba(255,255,255,0.65); font-size:13.5px; font-weight:500; text-decoration:none; margin-bottom:2px; transition:all 0.2s; }
+    .sb-nav a:hover { background:rgba(255,255,255,0.08); color:#fff; }
+    .sb-nav a.active { background:#2563eb; color:#fff; font-weight:600; }
+    .sb-nav a i { font-size:17px; width:20px; text-align:center; }
+    .sb-notif-count { background:#ef4444; color:#fff; font-size:10px; font-weight:700; border-radius:20px; padding:1px 6px; margin-left:auto; }
+    .sb-footer { padding:20px; border-top:1px solid rgba(255,255,255,0.08); text-align:center; }
+    .sb-footer-icon { width:56px; height:56px; margin:0 auto 10px; background:rgba(255,255,255,0.08); border-radius:50%; display:flex; align-items:center; justify-content:center; }
+    .sb-footer-icon svg { width:32px; height:32px; }
+    .sb-footer h6 { color:#fff; font-size:13px; font-weight:700; margin-bottom:2px; }
+    .sb-footer span { color:rgba(255,255,255,0.5); font-size:11px; }
+    .main-content { margin-left:230px; min-height:100vh; display:flex; flex-direction:column; }
+
+    /* TOPBAR */
+    .topbar { background:#fff; border-bottom:1px solid #e9ecef; padding:0 28px; height:68px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:99; }
+    .topbar-left { display:flex; align-items:center; gap:16px; }
+    .hamburger { background:none; border:none; cursor:pointer; font-size:20px; color:#6b7280; padding:0; }
+    .topbar-title h5 { font-size:17px; font-weight:700; color:#111827; margin:0 0 2px; }
+    .topbar-title span { font-size:12px; color:#9ca3af; }
+    .topbar-right { display:flex; align-items:center; gap:14px; }
+    .topbar-date,.topbar-time { display:flex; align-items:center; gap:6px; font-size:13px; color:#374151; font-weight:500; }
+    .topbar-date i,.topbar-time i { color:#6b7280; font-size:15px; }
+    .notif-dropdown-wrap { position:relative; }
+    .notif-btn { position:relative; background:none; border:none; cursor:pointer; font-size:20px; color:#6b7280; padding:4px; display:flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:10px; transition:background 0.2s; }
+    .notif-btn:hover { background:#f3f4f6; }
+    .notif-badge { position:absolute; top:-2px; right:-2px; min-width:18px; height:18px; border-radius:50%; background:#ef4444; color:#fff; font-size:10px; font-weight:700; display:none; align-items:center; justify-content:center; border:2px solid #fff; padding:0 3px; }
+    .notif-dropdown { display:none; position:absolute; top:calc(100% + 10px); right:0; width:360px; background:#fff; border-radius:16px; box-shadow:0 8px 32px rgba(0,0,0,0.15); z-index:9999; border:1px solid #e9ecef; overflow:hidden; }
+    .notif-dropdown.open { display:block; animation:fadeDown 0.2s ease; }
+    @keyframes fadeDown { from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:translateY(0);} }
+    .nd-header { padding:14px 18px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #f3f4f6; }
+    .nd-header h6 { font-size:14px; font-weight:700; color:#111827; margin:0; }
+    .nd-mark-all { font-size:12px; color:#2563eb; font-weight:600; border:none; background:none; cursor:pointer; padding:0; }
+    .nd-mark-all:hover { text-decoration:underline; }
+    .nd-item { display:flex; align-items:flex-start; gap:12px; padding:12px 18px; border-bottom:1px solid #f9fafb; cursor:pointer; transition:background 0.15s; }
+    .nd-item:hover { background:#f8faff; }
+    .nd-item.unread { background:#f0f6ff; }
+    .nd-item:last-child { border-bottom:none; }
+    .nd-icon { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; }
+    .nd-icon.entry{background:#dbeafe;color:#2563eb;} .nd-icon.exit{background:#f0fdf4;color:#16a34a;} .nd-icon.alert{background:#fef2f2;color:#ef4444;} .nd-icon.visitor{background:#fdf4ff;color:#9333ea;} .nd-icon.info{background:#fff7ed;color:#f97316;} .nd-icon.default{background:#f3f4f6;color:#6b7280;}
+    .nd-content { flex:1; min-width:0; }
+    .nd-title { font-size:13px; font-weight:700; color:#111827; margin-bottom:2px; }
+    .nd-msg   { font-size:12px; color:#6b7280; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .nd-time  { font-size:11px; color:#9ca3af; margin-top:3px; }
+    .nd-dot   { width:8px; height:8px; border-radius:50%; background:#2563eb; flex-shrink:0; margin-top:5px; }
+    .nd-footer { padding:12px 18px; text-align:center; border-top:1px solid #f3f4f6; }
+    .nd-footer a { font-size:13px; font-weight:600; color:#2563eb; text-decoration:none; }
+    .nd-footer a:hover { text-decoration:underline; }
+    .nd-empty { padding:24px 18px; text-align:center; color:#9ca3af; font-size:13px; }
+    .admin-dropdown-wrap { position:relative; }
+    .admin-btn { display:flex; align-items:center; gap:8px; background:none; border:none; cursor:pointer; font-size:13.5px; font-weight:600; color:#374151; padding:6px 10px; border-radius:10px; transition:background 0.2s; }
+    .admin-btn:hover { background:#f3f4f6; }
+    .admin-avatar { width:36px; height:36px; border-radius:50%; background:#e5e7eb; display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0; }
+    .admin-avatar img { width:100%; height:100%; object-fit:cover; }
+    .admin-dropdown { display:none; position:absolute; top:calc(100% + 10px); right:0; width:230px; background:#fff; border-radius:14px; box-shadow:0 8px 32px rgba(0,0,0,0.15); z-index:9999; border:1px solid #e9ecef; overflow:hidden; }
+    .admin-dropdown.open { display:block; animation:fadeDown 0.2s ease; }
+    .ad-user-info { padding:16px 16px 12px; border-bottom:1px solid #f3f4f6; }
+    .ad-user-name  { font-size:13.5px; font-weight:700; color:#111827; margin-bottom:2px; }
+    .ad-user-email { font-size:12px; color:#6b7280; word-break:break-all; }
+    .ad-user-role  { display:inline-block; margin-top:6px; font-size:11px; font-weight:600; padding:2px 10px; border-radius:20px; background:#eff6ff; color:#2563eb; }
+    .ad-menu-item { display:flex; align-items:center; gap:10px; padding:11px 16px; font-size:13.5px; color:#374151; font-weight:500; cursor:pointer; transition:background 0.15s; border:none; background:none; width:100%; text-align:left; text-decoration:none; }
+    .ad-menu-item:hover { background:#f9fafb; color:#111827; }
+    .ad-menu-item i { font-size:16px; color:#6b7280; width:18px; text-align:center; }
+    .ad-divider { border:none; border-top:1px solid #f3f4f6; margin:4px 0; }
+    .ad-logout { color:#ef4444 !important; } .ad-logout i { color:#ef4444 !important; } .ad-logout:hover { background:#fef2f2 !important; }
+
+    /* PAGE BODY */
+    .page-body { padding:24px 28px; flex:1; }
+
+    /* STAT CARDS */
+    .stat-card { background:#fff; border-radius:16px; padding:20px 22px; display:flex; align-items:center; gap:16px; box-shadow:0 1px 8px rgba(0,0,0,0.06); height:100%; transition:box-shadow 0.2s; }
+    .stat-card:hover { box-shadow:0 4px 16px rgba(0,0,0,0.1); }
+    .stat-icon { width:54px; height:54px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:24px; color:#fff; flex-shrink:0; }
+    .stat-icon.blue   { background:linear-gradient(135deg,#3b82f6,#2563eb); }
+    .stat-icon.green  { background:linear-gradient(135deg,#22c55e,#16a34a); }
+    .stat-icon.orange { background:linear-gradient(135deg,#f97316,#ea580c); }
+    .stat-icon.indigo { background:linear-gradient(135deg,#6366f1,#4f46e5); }
+    .stat-info { flex:1; min-width:0; }
+    .stat-label  { font-size:12px; color:#6b7280; font-weight:500; margin-bottom:2px; }
+    .stat-number { font-size:28px; font-weight:800; color:#111827; line-height:1.1; }
+    .stat-sub    { font-size:11.5px; margin-top:4px; display:flex; align-items:center; gap:4px; }
+    .live        { color:#22c55e; font-weight:600; }
+    .dot-live    { display:inline-block; width:7px; height:7px; border-radius:50%; background:#22c55e; animation:pulse 1.5s infinite; }
+    .dot-today   { display:inline-block; width:7px; height:7px; border-radius:50%; background:#6366f1; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1);} 50%{opacity:0.5;transform:scale(1.3);} }
+    .text-muted2 { color:#9ca3af; }
+
+    /* SECTION CARDS */
+    .section-card { background:#fff; border-radius:16px; box-shadow:0 1px 8px rgba(0,0,0,0.06); overflow:hidden; }
+    .section-header { padding:16px 20px 14px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #f3f4f6; flex-wrap:wrap; gap:8px; }
+    .section-header h6 { font-size:15px; font-weight:700; color:#111827; margin:0; }
+    .btn-view-all { font-size:12.5px; font-weight:600; color:#2563eb; text-decoration:none; background:none; border:none; cursor:pointer; padding:0; }
+    .btn-view-all:hover { text-decoration:underline; }
+
+    /* LIVE CAMERA */
+    .camera-wrap { position:relative; background:#0d1117; overflow:hidden; }
+    .camera-wrap img.live-stream { width:100%; height:400px; object-fit:cover; display:block; }
+    .camera-wrap .cam-placeholder { width:100%; height:400px; background:#0d1117; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; }
+    .cam-placeholder i { font-size:52px; color:#1e3a5f; }
+    .cam-placeholder p { font-size:13px; color:#4b5563; text-align:center; max-width:260px; line-height:1.6; }
+    .cam-placeholder .btn-start-cam { display:inline-flex; align-items:center; gap:7px; background:#2563eb; color:#fff; border:none; border-radius:10px; padding:11px 22px; font-family:"Poppins",sans-serif; font-size:13.5px; font-weight:700; cursor:pointer; margin-top:4px; transition:background 0.2s; box-shadow:0 4px 14px rgba(37,99,235,0.4); }
+    .cam-placeholder .btn-start-cam:hover { background:#1d4ed8; }
+    .cam-live-badge { position:absolute; top:12px; left:12px; display:flex; align-items:center; gap:6px; background:rgba(0,0,0,0.7); color:#fff; padding:5px 12px; border-radius:20px; font-size:11.5px; font-weight:700; backdrop-filter:blur(4px); }
+    .cam-live-dot   { width:8px; height:8px; border-radius:50%; background:#ef4444; animation:blink 1s infinite; }
+    .cam-live-dot.green { background:#22c55e; }
+    @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+    .cam-timestamp  { position:absolute; bottom:50px; left:12px; background:rgba(0,0,0,0.65); color:#fff; font-size:11.5px; font-weight:500; padding:4px 10px; border-radius:6px; backdrop-filter:blur(4px); }
+    .cam-fps-badge  { position:absolute; top:12px; right:12px; background:rgba(0,0,0,0.7); color:#22c55e; font-size:11px; font-weight:700; padding:5px 10px; border-radius:8px; backdrop-filter:blur(4px); display:none; }
+    .cam-detection-banner { position:absolute; bottom:50px; right:12px; background:rgba(0,0,0,0.8); border-radius:12px; padding:10px 14px; display:none; backdrop-filter:blur(6px); border:1px solid rgba(255,255,255,0.12); max-width:230px; }
+    .cam-detection-banner.show { display:block; animation:slideIn 0.3s ease; }
+    @keyframes slideIn { from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);} }
+    .cdb-plate { font-family:'Courier New',monospace; font-size:17px; font-weight:800; color:#fff; letter-spacing:3px; margin-bottom:3px; }
+    .cdb-info  { font-size:11.5px; color:#9ca3af; }
+    .cdb-status-entry { color:#34d399; font-weight:700; }
+    .cdb-status-exit  { color:#fb923c; font-weight:700; }
+    .cdb-status-bl    { color:#f87171; font-weight:700; }
+    .cdb-status-vis   { color:#fbbf24; font-weight:700; }
+    .cam-info-bar { display:flex; align-items:center; justify-content:space-between; padding:10px 18px; background:#f8fafc; border-top:1px solid #f0f2f5; flex-wrap:wrap; gap:8px; }
+    .cam-info-item { display:flex; align-items:center; gap:7px; font-size:12.5px; color:#374151; font-weight:500; }
+    .cam-info-item i { color:#6b7280; font-size:14px; }
+    .cam-dot-on  { width:8px; height:8px; border-radius:50%; background:#22c55e; display:inline-block; animation:pulse 1.5s infinite; }
+    .cam-dot-off { width:8px; height:8px; border-radius:50%; background:#9ca3af; display:inline-block; }
+    .cam-mode-badge { display:inline-flex; align-items:center; gap:6px; background:#eff6ff; color:#2563eb; border:1px solid #bfdbfe; border-radius:20px; padding:3px 12px; font-size:11.5px; font-weight:600; }
+    .btn-open-gate { display:inline-flex; align-items:center; gap:6px; background:#2563eb; color:#fff; border:none; border-radius:8px; padding:7px 14px; font-family:"Poppins",sans-serif; font-size:12px; font-weight:700; cursor:pointer; transition:background 0.2s; text-decoration:none; }
+    .btn-open-gate:hover { background:#1d4ed8; color:#fff; }
+    .btn-stop-cam { display:none; align-items:center; gap:5px; background:#fef2f2; color:#dc2626; border:1px solid #fecaca; border-radius:8px; padding:6px 13px; font-family:"Poppins",sans-serif; font-size:12px; font-weight:700; cursor:pointer; transition:all 0.2s; }
+    .btn-stop-cam:hover { background:#dc2626; color:#fff; }
+
+    /* RECORDS TABLE */
+    .records-table { width:100%; border-collapse:collapse; }
+    .records-table th { font-size:12px; font-weight:600; color:#6b7280; padding:11px 14px; text-align:left; border-bottom:1.5px solid #f3f4f6; background:#fafafa; white-space:nowrap; }
+    .records-table td { font-size:13px; color:#374151; padding:12px 14px; border-bottom:1px solid #f9fafb; vertical-align:middle; }
+    .records-table tr:last-child td { border-bottom:none; }
+    .records-table tr:hover td { background:#fafbff; }
+    .veh-num  { font-weight:700; color:#2563eb; font-size:13.5px; }
+    .owner-name { font-weight:600; color:#111827; font-size:13px; margin-bottom:1px; }
+    .owner-role { font-size:11.5px; color:#6b7280; font-weight:500; }
+    .status-inside { display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:20px; background:#dcfce7; color:#16a34a; font-size:11.5px; font-weight:700; }
+    .status-exited { display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:20px; background:#f3f4f6; color:#6b7280; font-size:11.5px; font-weight:700; }
+    .btn-eye { background:#eff6ff; border:1.5px solid #bfdbfe; border-radius:8px; cursor:pointer; color:#2563eb; font-size:14px; padding:5px 10px; transition:all 0.2s; }
+    .btn-eye:hover { background:#2563eb; color:#fff; }
+    .empty-row td { text-align:center; color:#9ca3af; padding:32px 14px; font-size:13px; }
+    .type-badge { display:inline-flex; align-items:center; gap:5px; font-size:12px; color:#374151; background:#f3f4f6; padding:3px 10px; border-radius:8px; font-weight:500; }
+
+    /* DONUT */
+    .donut-wrap { display:flex; align-items:center; gap:20px; padding:16px 20px; }
+    .donut-canvas-wrap { position:relative; width:160px; height:160px; flex-shrink:0; }
+    .donut-center { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); text-align:center; }
+    .dc-num   { font-size:26px; font-weight:800; color:#111827; line-height:1; }
+    .dc-label { font-size:11px; color:#9ca3af; font-weight:500; }
+    .donut-legend { flex:1; }
+    .legend-item { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+    .legend-item:last-child { margin-bottom:0; }
+    .legend-left { display:flex; align-items:center; gap:8px; }
+    .legend-dot  { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+    .legend-name { font-size:13px; color:#374151; font-weight:500; }
+    .legend-val  { font-size:13px; color:#111827; font-weight:700; }
+
+    /* ACTIVITY CHART */
+    .activity-card-header { padding:16px 20px 10px; display:flex; align-items:center; justify-content:space-between; }
+    .activity-card-header h6 { font-size:14px; font-weight:700; color:#111827; margin:0; }
+    .chart-legend { display:flex; gap:14px; }
+    .cl-item { display:flex; align-items:center; gap:5px; font-size:12px; font-weight:500; color:#374151; }
+    .cl-dot  { width:8px; height:8px; border-radius:50%; }
+    .activity-chart-wrap { padding:0 16px 16px; }
+
+    /* ALERTS */
+    .alert-item { display:flex; align-items:flex-start; gap:12px; padding:13px 20px; border-bottom:1px solid #f3f4f6; transition:background 0.15s; cursor:pointer; }
+    .alert-item:hover { background:#fafbff; }
+    .alert-item:last-child { border-bottom:none; }
+    .alert-icon-box { width:38px; height:38px; border-radius:10px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:17px; }
+    .alert-icon-box.red    { background:#fef2f2; color:#ef4444; }
+    .alert-icon-box.orange { background:#fff7ed; color:#f97316; }
+    .alert-icon-box.blue   { background:#eff6ff; color:#3b82f6; }
+    .alert-icon-box.green  { background:#f0fdf4; color:#22c55e; }
+    .alert-icon-box.purple { background:#fdf4ff; color:#9333ea; }
+    .alert-info  { flex:1; min-width:0; }
+    .alert-title { font-size:13px; font-weight:700; color:#111827; margin-bottom:2px; }
+    .alert-sub   { font-size:12px; color:#6b7280; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .alert-time  { font-size:11px; color:#9ca3af; font-weight:500; white-space:nowrap; }
+
+    /* ERROR BANNER */
+    .error-banner { background:#fef2f2; border:1.5px solid #fecaca; border-radius:12px; padding:12px 16px; margin-bottom:16px; font-size:13px; color:#dc2626; display:none; align-items:center; gap:8px; }
+    .error-banner.show { display:flex; }
+
+    .page-footer { text-align:center; padding:16px; font-size:12.5px; color:#9ca3af; border-top:1px solid #e9ecef; background:#fff; margin-top:auto; }
+    @media(max-width:991.98px){ .sidebar{transform:translateX(-100%); transition:transform 0.3s;} .sidebar.open{transform:translateX(0);} .main-content{margin-left:0;} }
+    @media(max-width:767px){ .page-body{padding:16px;} }
+  </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+  <div class="sb-brand">
+    <div class="sb-brand-icon">
+      <svg viewBox="0 0 32 32" fill="none"><path d="M16 3L4 8v10c0 7 5.5 13.5 12 15.5C22.5 31.5 28 25 28 18V8L16 3z" fill="rgba(59,130,246,0.3)" stroke="#3b82f6" stroke-width="1.5"/><rect x="7" y="16" width="18" height="9" rx="2.5" fill="white" opacity="0.9"/><path d="M9 16l2.5-5h9l2.5 5" fill="white" opacity="0.6"/><circle cx="11" cy="25" r="2.5" fill="#3b82f6"/><circle cx="21" cy="25" r="2.5" fill="#3b82f6"/></svg>
+    </div>
+    <div class="sb-brand-text"><h6>Vehicle Entry System</h6><span>ANPR Dashboard</span></div>
+  </div>
+  <nav class="sb-nav">
+    <a href="dashboard.html" class="active"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+    <a href="add_vehicle.html"><i class="bi bi-plus-circle"></i> Add Vehicle</a>
+    <a href="vehicles.html"><i class="bi bi-car-front"></i> Vehicles</a>
+    <a href="visitors.html"><i class="bi bi-people"></i> Visitors</a>
+    <a href="entry_exit_records.html"><i class="bi bi-arrow-left-right"></i> Entry / Exit Records</a>
+    <a href="reports.html"><i class="bi bi-file-earmark-bar-graph"></i> Reports</a>
+    <a href="analytics.html"><i class="bi bi-bar-chart-line"></i> Analytics</a>
+    <a href="blacklisted_vehicles.html"><i class="bi bi-shield-x"></i> Blacklisted Vehicles</a>
+    <a href="notifications.html"><i class="bi bi-bell"></i> Notifications <span class="sb-notif-count" id="sidebarNotifCount">0</span></a>
+    <a href="settings.html"><i class="bi bi-gear"></i> Settings</a>
+    <a href="users.html"><i class="bi bi-person-circle"></i> Users</a>
+    <a href="anpr_gate.html"><i class="bi bi-camera-video-fill"></i> ANPR Gate</a>
+  </nav>
+  <div class="sb-footer">
+    <div class="sb-footer-icon">
+      <svg viewBox="0 0 40 40" fill="none"><path d="M20 4L6 10v12c0 8.5 6 16 14 18.5C28 38 34 30.5 34 22V10L20 4z" fill="rgba(59,130,246,0.2)" stroke="#3b82f6" stroke-width="1.5"/><rect x="9" y="21" width="22" height="11" rx="3" fill="#3b82f6" opacity="0.7"/><path d="M11 21l3.5-7h11l3.5 7" fill="#3b82f6" opacity="0.5"/><circle cx="14" cy="32" r="3" fill="white"/><circle cx="26" cy="32" r="3" fill="white"/></svg>
+    </div>
+    <h6>Your Company</h6><span>Smart &amp; Secure Campus</span>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="hamburger" onclick="document.getElementById('sidebar').classList.toggle('open')"><i class="bi bi-list"></i></button>
+      <div class="topbar-title"><h5>Dashboard</h5><span>Overview of today's activity</span></div>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-date"><i class="bi bi-calendar3"></i><span id="topDate"></span></div>
+      <div class="topbar-time"><i class="bi bi-clock"></i><span id="topTime"></span></div>
+      <div class="notif-dropdown-wrap">
+        <button class="notif-btn" onclick="toggleNotifDropdown()">
+          <i class="bi bi-bell"></i><span class="notif-badge" id="topbarUnreadBadge">0</span>
+        </button>
+        <div class="notif-dropdown" id="notifDropdown">
+          <div class="nd-header"><h6>Notifications</h6><button class="nd-mark-all" onclick="markAllReadTopbar()">Mark all as read</button></div>
+          <div id="ndList"><div class="nd-empty">Loading...</div></div>
+          <div class="nd-footer"><a href="notifications.html">View All Notifications</a></div>
+        </div>
+      </div>
+      <div class="admin-dropdown-wrap">
+        <button class="admin-btn" onclick="toggleAdminDropdown()">
+          <div class="admin-avatar">
+            <i class="bi bi-person-fill" style="font-size:20px;color:#9ca3af;" id="topAvatarIcon"></i>
+            <img id="topAvatarImg" style="display:none;" src=""/>
+          </div>
+          <span id="topUserName">Admin</span>
+          <i class="bi bi-chevron-down" style="font-size:11px;"></i>
+        </button>
+        <div class="admin-dropdown" id="adminDropdown">
+          <div class="ad-user-info">
+            <div class="ad-user-name" id="adUserName">Admin</div>
+            <div class="ad-user-email" id="adUserEmail">admin@yourcompany.com</div>
+            <span class="ad-user-role" id="adUserRole">Super Admin</span>
+          </div>
+          <a href="#" class="ad-menu-item"><i class="bi bi-person-circle"></i> My Profile</a>
+          <a href="settings.html" class="ad-menu-item"><i class="bi bi-gear"></i> Settings</a>
+          <a href="#" class="ad-menu-item"><i class="bi bi-question-circle"></i> Help &amp; Support</a>
+          <hr class="ad-divider"/>
+          <button class="ad-menu-item ad-logout" onclick="logout()"><i class="bi bi-box-arrow-right"></i> Logout</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE BODY -->
+  <div class="page-body">
+
+    <!-- ERROR BANNER -->
+    <div class="error-banner" id="errorBanner">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      <span id="errorBannerText">Cannot connect to server. Make sure Flask is running on port 5000.</span>
+    </div>
+
+    <!-- STAT CARDS -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-xl-3">
+        <div class="stat-card">
+          <div class="stat-icon blue"><i class="bi bi-car-front-fill"></i></div>
+          <div class="stat-info">
+            <div class="stat-label">Total Vehicles Today</div>
+            <div class="stat-number" id="statTotalToday">--</div>
+            <div class="stat-sub"><span class="text-muted2">Entries recorded today</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-xl-3">
+        <div class="stat-card">
+          <div class="stat-icon green"><i class="bi bi-person-fill"></i></div>
+          <div class="stat-info">
+            <div class="stat-label">Visitor Vehicles</div>
+            <div class="stat-number" id="statVisitorsToday">--</div>
+            <div class="stat-sub"><span class="text-muted2">Visitors today</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-xl-3">
+        <div class="stat-card">
+          <div class="stat-icon orange"><i class="bi bi-car-front-fill"></i></div>
+          <div class="stat-info">
+            <div class="stat-label">Vehicles Inside</div>
+            <div class="stat-number" id="statInsideNow">--</div>
+            <div class="stat-sub"><span class="dot-live"></span><span class="live">Live on campus</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-xl-3">
+        <div class="stat-card">
+          <div class="stat-icon indigo"><i class="bi bi-box-arrow-right"></i></div>
+          <div class="stat-info">
+            <div class="stat-label">Vehicles Exited</div>
+            <div class="stat-number" id="statExitedToday">--</div>
+            <div class="stat-sub"><span class="dot-today"></span><span class="text-muted2">Today</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MIDDLE ROW -->
+    <div class="row g-3 mb-3">
+
+      <!-- LEFT -->
+      <div class="col-lg-8">
+
+        <!-- LIVE CAMERA -->
+        <div class="section-card mb-3">
+          <div class="section-header">
+            <h6><i class="bi bi-camera-video-fill me-2 text-primary"></i>Live Camera Feed — ANPR Gate</h6>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="cam-mode-badge"><i class="bi bi-geo-alt-fill"></i> <span id="camGateLabel">Not Started</span></span>
+              <a href="anpr_gate.html" class="btn-open-gate"><i class="bi bi-box-arrow-up-right"></i> Full Gate View</a>
+            </div>
+          </div>
+
+          <div class="camera-wrap" id="cameraWrap">
+            <div class="cam-placeholder" id="camPlaceholder">
+              <i class="bi bi-camera-video-off"></i>
+              <p>Camera is not running. Start it from the ANPR Gate page or click below.</p>
+              <button class="btn-start-cam" onclick="startCameraFromDashboard()">
+                <i class="bi bi-play-fill"></i> Start Camera
+              </button>
+            </div>
+            <img class="live-stream" id="liveFeedImg" src="" alt="Live Feed" style="display:none;" onerror="onFeedError()"/>
+            <div class="cam-live-badge" id="camLiveBadge" style="display:none;">
+              <span class="cam-live-dot green"></span> LIVE
+            </div>
+            <div class="cam-fps-badge" id="camFpsBadge">FPS: --</div>
+            <div class="cam-timestamp" id="camTimestamp">--</div>
+            <div class="cam-detection-banner" id="camDetBanner">
+              <div class="cdb-plate" id="cdbPlate">--</div>
+              <div class="cdb-info"><span id="cdbStatus"></span> &nbsp;|&nbsp; <span id="cdbOwner"></span></div>
+              <div class="cdb-info" id="cdbTime" style="margin-top:3px;font-size:10.5px;color:#6b7280;"></div>
+            </div>
+          </div>
+
+          <div class="cam-info-bar">
+            <div class="cam-info-item">
+              <span class="cam-dot-off" id="camStatusDot"></span>
+              <span id="camStatusText">Camera Offline</span>
+            </div>
+            <div class="cam-info-item">
+              <i class="bi bi-camera-video-fill" style="color:#2563eb;"></i>
+              <span>Gate Camera — Entry &amp; Exit</span>
+            </div>
+            <div class="cam-info-item">
+              <i class="bi bi-shield-check" style="color:#22c55e;"></i>
+              <span id="camLastDetText">No detections yet</span>
+            </div>
+            <button class="btn-stop-cam" id="btnStopCam" onclick="stopCameraFromDashboard()">
+              <i class="bi bi-stop-fill"></i> Stop Camera
+            </button>
+          </div>
+        </div>
+
+        <!-- LAST 5 RECORDS -->
+        <div class="section-card">
+          <div class="section-header">
+            <h6><i class="bi bi-clock-history me-2" style="color:#6b7280;"></i>Last 5 Entry / Exit Records</h6>
+            <a href="entry_exit_records.html" class="btn-view-all">View All Records →</a>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="records-table">
+              <thead>
+                <tr>
+                  <th>Vehicle No.</th>
+                  <th>Owner / Visitor</th>
+                  <th>Type</th>
+                  <th>Entry Time</th>
+                  <th>Exit Time</th>
+                  <th>Status</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="lastRecordsBody">
+                <tr class="empty-row"><td colspan="7"><i class="bi bi-hourglass-split me-2"></i>Loading records...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT -->
+      <div class="col-lg-4">
+
+        <div class="section-card mb-3">
+          <div class="section-header"><h6>Vehicles Inside (By Type)</h6></div>
+          <div class="donut-wrap">
+            <div class="donut-canvas-wrap">
+              <canvas id="donutChart" width="160" height="160"></canvas>
+              <div class="donut-center">
+                <div class="dc-num" id="donutTotal">0</div>
+                <div class="dc-label">Total</div>
+              </div>
+            </div>
+            <div class="donut-legend" id="donutLegend">
+              <div class="legend-item"><span class="legend-name" style="color:#9ca3af;font-size:13px;">Loading...</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-card mb-3">
+          <div class="activity-card-header">
+            <h6>Today's Activity</h6>
+            <div class="chart-legend">
+              <div class="cl-item"><span class="cl-dot" style="background:#3b82f6;"></span>Entries</div>
+              <div class="cl-item"><span class="cl-dot" style="background:#22c55e;"></span>Exits</div>
+            </div>
+          </div>
+          <div class="activity-chart-wrap">
+            <canvas id="activityChart" height="130"></canvas>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-header">
+            <h6>Alerts &amp; Notifications</h6>
+            <a href="notifications.html" class="btn-view-all">View All</a>
+          </div>
+          <div id="dashboardAlerts">
+            <div class="alert-item">
+              <div class="alert-icon-box orange"><i class="bi bi-hourglass-split"></i></div>
+              <div class="alert-info"><div class="alert-title">Loading alerts...</div></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+  <div class="page-footer">© 2025 Vehicle Entry System. All Rights Reserved.</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const API = 'http://127.0.0.1:5000';
+
+// ── Clock ──
+function updateClock(){
+  const now = new Date();
+  document.getElementById('topDate').textContent = now.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+  let h=now.getHours(), m=now.getMinutes(), s=now.getSeconds(), ap=h>=12?'PM':'AM';
+  h=h%12||12;
+  const ts = String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+' '+ap;
+  document.getElementById('topTime').textContent = ts;
+  document.getElementById('camTimestamp').textContent =
+    String(now.getDate()).padStart(2,'0')+'-'+
+    String(now.getMonth()+1).padStart(2,'0')+'-'+
+    now.getFullYear()+' '+ts;
+}
+updateClock(); setInterval(updateClock, 1000);
+
+// ── Topbar user ──
+const storedUser = localStorage.getItem('loggedInUser');
+if(storedUser){
+  try{
+    const u = JSON.parse(storedUser);
+    document.getElementById('topUserName').textContent = u.full_name||'Admin';
+    document.getElementById('adUserName').textContent  = u.full_name||'Admin';
+    document.getElementById('adUserEmail').textContent = u.email||'';
+    document.getElementById('adUserRole').textContent  = u.role||'Admin';
+    if(u.profile_image){
+      document.getElementById('topAvatarImg').src = API+'/'+u.profile_image;
+      document.getElementById('topAvatarImg').style.display='block';
+      document.getElementById('topAvatarIcon').style.display='none';
+    }
+  }catch(e){}
+}
+
+function logout(){ if(confirm('Are you sure you want to logout?')){ localStorage.removeItem('loggedInUser'); window.location.href='login.html'; } }
+function toggleNotifDropdown(){ const dd=document.getElementById('notifDropdown'); dd.classList.toggle('open'); document.getElementById('adminDropdown').classList.remove('open'); if(dd.classList.contains('open')) loadTopbarNotifications(); }
+function toggleAdminDropdown(){ document.getElementById('adminDropdown').classList.toggle('open'); document.getElementById('notifDropdown').classList.remove('open'); }
+document.addEventListener('click',function(e){ if(!e.target.closest('.notif-dropdown-wrap')) document.getElementById('notifDropdown').classList.remove('open'); if(!e.target.closest('.admin-dropdown-wrap')) document.getElementById('adminDropdown').classList.remove('open'); });
+
+function getNotifIcon(type){ const map={'Entry':'entry bi-box-arrow-in-right','Exit':'exit bi-box-arrow-right','Alert':'alert bi-exclamation-triangle-fill','Visitor':'visitor bi-person-fill','Info':'info bi-info-circle-fill'}; const parts=(map[type]||'default bi-bell-fill').split(' '); return `<div class="nd-icon ${parts[0]}"><i class="bi ${parts[1]}"></i></div>`; }
+
+function loadTopbarNotifications(){
+  fetch(`${API}/api/notifications/topbar`).then(r=>r.json()).then(function(data){
+    if(!data.success) return;
+    const count=data.unread_count;
+    const badge=document.getElementById('topbarUnreadBadge');
+    if(count>0){ badge.textContent=count>9?'9+':count; badge.style.display='flex'; } else { badge.style.display='none'; }
+    const sb=document.getElementById('sidebarNotifCount'); if(sb) sb.textContent=count;
+    const list=document.getElementById('ndList');
+    if(!data.notifications||data.notifications.length===0){ list.innerHTML='<div class="nd-empty">No notifications yet</div>'; return; }
+    let html='';
+    data.notifications.forEach(function(n){ const isUnread=n.status==='Unread'; html+=`<div class="nd-item ${isUnread?'unread':''}" onclick="markNotifRead(${n.notification_id})">${getNotifIcon(n.notification_type)}<div class="nd-content"><div class="nd-title">${n.title}</div><div class="nd-msg">${n.message}</div><div class="nd-time"><i class="bi bi-clock" style="font-size:10px;"></i> ${n.created_at}</div></div>${isUnread?'<div class="nd-dot"></div>':''}</div>`; });
+    list.innerHTML=html;
+    updateDashboardAlerts(data.notifications);
+  }).catch(function(){ document.getElementById('ndList').innerHTML='<div class="nd-empty">Cannot connect to server</div>'; });
+}
+function markNotifRead(id){ fetch(`${API}/api/notifications/${id}/read`,{method:'PATCH'}).then(r=>r.json()).then(function(){ loadTopbarNotifications(); }); }
+function markAllReadTopbar(){ fetch(`${API}/api/notifications/read-all`,{method:'PATCH'}).then(r=>r.json()).then(function(){ loadTopbarNotifications(); }); }
+
+function updateDashboardAlerts(notifications){
+  const iconMap={'Alert':'red bi-exclamation-triangle-fill','Entry':'blue bi-box-arrow-in-right','Exit':'green bi-arrow-right-circle-fill','Visitor':'purple bi-person-fill','Info':'orange bi-info-circle-fill'};
+  const el=document.getElementById('dashboardAlerts');
+  if(!notifications||notifications.length===0){ el.innerHTML='<div class="alert-item"><div class="alert-info"><div class="alert-title" style="color:#9ca3af;font-weight:500;padding:8px 0;">No recent alerts</div></div></div>'; return; }
+  el.innerHTML=notifications.slice(0,4).map(function(n){
+    const parts=(iconMap[n.notification_type]||'orange bi-bell-fill').split(' ');
+    const msg=n.message.length>50?n.message.substring(0,50)+'...':n.message;
+    const timeParts=n.created_at.split(' ');
+    const time=timeParts.slice(-2).join(' ');
+    return `<div class="alert-item">
+      <div class="alert-icon-box ${parts[0]}"><i class="bi ${parts[1]}"></i></div>
+      <div class="alert-info">
+        <div class="alert-title">${n.title}</div>
+        <div class="alert-sub">${msg}</div>
+      </div>
+      <div class="alert-time">${time}</div>
+    </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════
+//  CHARTS
+// ════════════════════════════════════════════
+const donutCtx = document.getElementById('donutChart').getContext('2d');
+let donutChart = new Chart(donutCtx,{
+  type:'doughnut',
+  data:{ labels:[], datasets:[{ data:[], backgroundColor:['#3b82f6','#22c55e','#f97316','#a855f7','#6b7280'], borderWidth:3, borderColor:'#fff', hoverOffset:4 }]},
+  options:{ cutout:'72%', plugins:{legend:{display:false}}, animation:{animateScale:true}}
+});
+const donutColors = ['#3b82f6','#22c55e','#f97316','#a855f7','#6b7280'];
+
+const actCtx = document.getElementById('activityChart').getContext('2d');
+const gradE  = actCtx.createLinearGradient(0,0,0,130);
+gradE.addColorStop(0,'rgba(59,130,246,0.25)'); gradE.addColorStop(1,'rgba(59,130,246,0.01)');
+const gradX  = actCtx.createLinearGradient(0,0,0,130);
+gradX.addColorStop(0,'rgba(34,197,94,0.20)'); gradX.addColorStop(1,'rgba(34,197,94,0.01)');
+let activityChart = new Chart(actCtx,{
+  type:'line',
+  data:{
+    labels:['12AM','4AM','8AM','12PM','4PM','8PM','Now'],
+    datasets:[
+      {label:'Entries',data:[0,0,0,0,0,0,0],borderColor:'#3b82f6',backgroundColor:gradE,borderWidth:2.5,pointRadius:3,pointBackgroundColor:'#3b82f6',tension:0.4,fill:true},
+      {label:'Exits',  data:[0,0,0,0,0,0,0],borderColor:'#22c55e',backgroundColor:gradX,borderWidth:2.5,pointRadius:3,pointBackgroundColor:'#22c55e',tension:0.4,fill:true}
+    ]},
+  options:{
+    responsive:true, maintainAspectRatio:true,
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{grid:{display:false},ticks:{font:{size:10},color:'#9ca3af'}},
+      y:{grid:{color:'#f3f4f6'},ticks:{font:{size:10},color:'#9ca3af'},beginAtZero:true}
+    }
+  }
+});
+
+// ════════════════════════════════════════════
+//  DASHBOARD DATA — REAL FROM DB
+// ════════════════════════════════════════════
+function showError(msg){
+  const b=document.getElementById('errorBanner');
+  document.getElementById('errorBannerText').textContent=msg;
+  b.classList.add('show');
+  setTimeout(function(){ b.classList.remove('show'); }, 6000);
+}
+
+function loadDashboardData(){
+  fetch(`${API}/api/dashboard`)
+  .then(function(r){
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    return r.json();
+  })
+  .then(function(data){
+    if(!data.success){
+      showError('Dashboard API error: '+(data.message||'Unknown error'));
+      return;
+    }
+
+    // ── Stat cards ──
+    document.getElementById('statTotalToday').textContent    = data.stats.total_today    ?? '--';
+    document.getElementById('statVisitorsToday').textContent = data.stats.visitors_today ?? '--';
+    document.getElementById('statInsideNow').textContent     = data.stats.inside_now     ?? '--';
+    document.getElementById('statExitedToday').textContent   = data.stats.exited_today   ?? '--';
+
+    // ── Last 5 records ──
+    const tbody = document.getElementById('lastRecordsBody');
+    tbody.innerHTML = '';
+    const records = data.last_records || [];
+
+    if(records.length === 0){
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="7">
+        <i class="bi bi-inbox" style="font-size:24px;color:#d1d5db;display:block;margin-bottom:6px;"></i>
+        No entry/exit records found yet.
+      </td></tr>`;
+    } else {
+      const typeIconMap = {
+        'Car':    'bi-car-front-fill',
+        'Bike':   'bi-bicycle',
+        'Scooter':'bi-scooter',
+        'Other':  'bi-truck',
+        'Unknown':'bi-car-front'
+      };
+      records.forEach(function(rec){
+        const isInside  = rec.status === 'Inside';
+        const badge     = isInside
+          ? '<span class="status-inside"><span style="width:6px;height:6px;border-radius:50%;background:#16a34a;display:inline-block;"></span>Inside</span>'
+          : '<span class="status-exited"><span style="width:6px;height:6px;border-radius:50%;background:#9ca3af;display:inline-block;"></span>Exited</span>';
+        const icon      = typeIconMap[rec.vehicle_type] || 'bi-car-front-fill';
+        const exitCell  = isInside
+          ? '<span style="color:#22c55e;font-size:12.5px;font-weight:600;">— Still Inside</span>'
+          : (rec.exit_time || '-');
+
+        tbody.insertAdjacentHTML('beforeend',`
+          <tr>
+            <td><span class="veh-num">${rec.vehicle_number||'-'}</span></td>
+            <td>
+              <div class="owner-name">${rec.owner_name||'Unknown'}</div>
+              <div class="owner-role">${rec.role||'-'}</div>
+            </td>
+            <td>
+              <span class="type-badge">
+                <i class="bi ${icon}"></i>
+                ${rec.vehicle_type||'-'}
+              </span>
+            </td>
+            <td style="font-size:12.5px;">${rec.entry_time||'-'}</td>
+            <td style="font-size:12.5px;">${exitCell}</td>
+            <td>${badge}</td>
+            <td>
+              <button class="btn-eye" onclick="window.location.href='entry_exit_records.html'" title="View All Records">
+                <i class="bi bi-eye"></i>
+              </button>
+            </td>
+          </tr>`);
+      });
+    }
+
+    // ── Donut chart ──
+    const byType = data.vehicles_by_type || [];
+    const types  = byType.map(t => t.vehicle_type || 'Unknown');
+    const counts = byType.map(t => parseInt(t.count) || 0);
+    const total  = counts.reduce((a,b) => a+b, 0);
+    donutChart.data.labels                      = types;
+    donutChart.data.datasets[0].data            = counts;
+    donutChart.data.datasets[0].backgroundColor = donutColors.slice(0, types.length);
+    donutChart.update();
+    document.getElementById('donutTotal').textContent = total;
+    const legendEl = document.getElementById('donutLegend');
+    legendEl.innerHTML = '';
+    if(types.length === 0){
+      legendEl.innerHTML = '<div class="legend-item"><span class="legend-name" style="color:#9ca3af;font-size:13px;">No vehicles inside</span></div>';
+    } else {
+      byType.forEach(function(t, i){
+        const pct = total > 0 ? ((parseInt(t.count)/total)*100).toFixed(1) : 0;
+        legendEl.insertAdjacentHTML('beforeend',`
+          <div class="legend-item">
+            <div class="legend-left">
+              <span class="legend-dot" style="background:${donutColors[i%donutColors.length]};"></span>
+              <span class="legend-name">${t.vehicle_type||'Unknown'}</span>
+            </div>
+            <span class="legend-val">${t.count} (${pct}%)</span>
+          </div>`);
+      });
+    }
+
+    // ── Activity chart ──
+    if(data.hourly_activity){
+      activityChart.data.datasets[0].data = data.hourly_activity.entries || [0,0,0,0,0,0,0];
+      activityChart.data.datasets[1].data = data.hourly_activity.exits   || [0,0,0,0,0,0,0];
+      activityChart.update();
+    }
+
+  })
+  .catch(function(err){
+    console.error('Dashboard load error:', err);
+    showError('Cannot connect to Flask server. Make sure it is running on port 5000.');
+    // Show dash in all stat cards
+    ['statTotalToday','statVisitorsToday','statInsideNow','statExitedToday'].forEach(function(id){
+      const el=document.getElementById(id);
+      if(el && el.textContent==='--') el.textContent='0';
+    });
+    document.getElementById('lastRecordsBody').innerHTML=`
+      <tr class="empty-row"><td colspan="7">
+        <i class="bi bi-wifi-off" style="font-size:22px;color:#ef4444;display:block;margin-bottom:6px;"></i>
+        Cannot connect to server.
+      </td></tr>`;
+  });
+}
+
+// ════════════════════════════════════════════
+//  LIVE CAMERA
+// ════════════════════════════════════════════
+let camPolling     = null;
+let lastEventId    = null;
+let feedErrorCount = 0;
+
+function setCameraOnline(gate){
+  document.getElementById('camPlaceholder').style.display = 'none';
+  const feedImg = document.getElementById('liveFeedImg');
+  feedImg.src   = `${API}/api/camera/live-feed?t=${Date.now()}`;
+  feedImg.style.display = 'block';
+  document.getElementById('camLiveBadge').style.display = 'flex';
+  document.getElementById('camFpsBadge').style.display  = 'block';
+  document.getElementById('camStatusDot').className     = 'cam-dot-on';
+  document.getElementById('camStatusText').textContent  = 'Camera Running';
+  document.getElementById('camGateLabel').textContent   = gate || 'Main Gate';
+  document.getElementById('btnStopCam').style.display   = 'inline-flex';
+  feedErrorCount = 0;
+}
+
+function setCameraOffline(){
+  document.getElementById('camPlaceholder').style.display = 'flex';
+  const fi = document.getElementById('liveFeedImg');
+  fi.style.display = 'none';
+  fi.src = '';
+  document.getElementById('camLiveBadge').style.display  = 'none';
+  document.getElementById('camFpsBadge').style.display   = 'none';
+  document.getElementById('camStatusDot').className      = 'cam-dot-off';
+  document.getElementById('camStatusText').textContent   = 'Camera Offline';
+  document.getElementById('camGateLabel').textContent    = 'Not Started';
+  document.getElementById('btnStopCam').style.display    = 'none';
+  document.getElementById('camDetBanner').classList.remove('show');
+}
+
+function onFeedError(){
+  feedErrorCount++;
+  if(feedErrorCount < 5){
+    setTimeout(function(){
+      const fi = document.getElementById('liveFeedImg');
+      if(fi.style.display !== 'none') fi.src = `${API}/api/camera/live-feed?t=${Date.now()}`;
+    }, 2000);
+  } else {
+    setCameraOffline(); stopCamPolling();
+  }
+}
+
+function startCameraFromDashboard(){
+  fetch(`${API}/api/camera/start`, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ camera_index: 1, gate: 'Main Gate' })
+  })
+  .then(r=>r.json())
+  .then(function(data){
+    if(data.success || data.message === 'Camera already running'){
+      setTimeout(function(){ setCameraOnline('Main Gate'); startCamPolling(); }, 1000);
+    }
+  })
+  .catch(function(){ showError('Cannot start camera — Flask server not reachable.'); });
+}
+
+function stopCameraFromDashboard(){
+  fetch(`${API}/api/camera/stop`,{method:'POST'})
+  .then(r=>r.json())
+  .then(function(){ setCameraOffline(); stopCamPolling(); });
+}
+
+function startCamPolling(){
+  if(camPolling) return;
+  camPolling = setInterval(pollCameraStatus, 2000);
+}
+function stopCamPolling(){
+  if(camPolling){ clearInterval(camPolling); camPolling=null; }
+}
+
+function pollCameraStatus(){
+  fetch(`${API}/api/camera/status`).then(r=>r.json()).then(function(s){
+    if(!s.running){ setCameraOffline(); stopCamPolling(); return; }
+    if(s.fps) document.getElementById('camFpsBadge').textContent = 'FPS: '+s.fps;
+  }).catch(function(){});
+
+  fetch(`${API}/api/camera/latest-event`).then(r=>r.json()).then(function(data){
+    if(!data.event) return;
+    const ev    = data.event;
+    const evId  = (ev.timestamp||'')+(ev.plate||'');
+    if(evId === lastEventId) return;
+    lastEventId = evId;
+    showDetectionOnCamera(ev);
+    loadDashboardData();
+  }).catch(function(){});
+}
+
+function showDetectionOnCamera(ev){
+  const plate  = ev.plate  || '--';
+  const owner  = ev.owner  || 'Unknown';
+  const ts     = ev.timestamp || '';
+
+  document.getElementById('cdbPlate').textContent = plate;
+  document.getElementById('cdbOwner').textContent = owner;
+  document.getElementById('cdbTime').textContent  = ts;
+
+  const statusMap = {
+    'ENTRY':         ['cdb-status-entry', '✅ ENTRY LOGGED'],
+    'VISITOR_ENTRY': ['cdb-status-vis',   '⚠️ VISITOR ENTRY'],
+    'EXIT':          ['cdb-status-exit',  '🔴 EXIT LOGGED'],
+    'BLACKLISTED':   ['cdb-status-bl',    '🚨 BLACKLISTED — DENIED'],
+  };
+  const [cls, label] = statusMap[ev.type] || ['', ev.type||'EVENT'];
+  const statusEl = document.getElementById('cdbStatus');
+  statusEl.className   = cls;
+  statusEl.textContent = label;
+
+  document.getElementById('camDetBanner').classList.add('show');
+  document.getElementById('camLastDetText').textContent = `Last: ${plate} — ${label}`;
+
+  setTimeout(function(){ document.getElementById('camDetBanner').classList.remove('show'); }, 8000);
+}
+
+function checkCameraOnLoad(){
+  fetch(`${API}/api/camera/status`)
+  .then(r=>r.json())
+  .then(function(data){
+    if(data.running){ setCameraOnline(data.gate||'Main Gate'); startCamPolling(); }
+    else { setCameraOffline(); }
+  })
+  .catch(function(){ setCameraOffline(); });
+}
+
+// ════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════
+checkCameraOnLoad();
+loadDashboardData();
+loadTopbarNotifications();
+
+setInterval(loadDashboardData,       15000);
+setInterval(loadTopbarNotifications, 30000);
+</script>
+</body>
+</html>

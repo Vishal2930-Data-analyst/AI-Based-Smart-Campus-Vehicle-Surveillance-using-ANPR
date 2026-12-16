@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Analytics - Vehicle Entry System</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:"Poppins",sans-serif; background:#f5f7fb; overflow-x:hidden; }
+    .sidebar { width:230px; min-height:100vh; background:#0d1b3e; position:fixed; top:0; left:0; display:flex; flex-direction:column; z-index:100; }
+    .sb-brand { padding:20px 20px 16px; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; gap:12px; }
+    .sb-brand-icon { width:44px; height:44px; background:rgba(255,255,255,0.1); border-radius:12px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .sb-brand-icon svg { width:26px; height:26px; }
+    .sb-brand-text h6 { color:#fff; font-size:13px; font-weight:700; margin:0 0 2px; line-height:1.2; }
+    .sb-brand-text span { color:rgba(255,255,255,0.5); font-size:10.5px; }
+    .sb-nav { padding:16px 12px; flex:1; }
+    .sb-nav a { display:flex; align-items:center; gap:12px; padding:11px 14px; border-radius:10px; color:rgba(255,255,255,0.65); font-size:13.5px; font-weight:500; text-decoration:none; margin-bottom:2px; transition:all 0.2s; }
+    .sb-nav a:hover { background:rgba(255,255,255,0.08); color:#fff; }
+    .sb-nav a.active { background:#2563eb; color:#fff; font-weight:600; }
+    .sb-nav a i { font-size:17px; width:20px; text-align:center; }
+    .sb-notif-count { background:#ef4444; color:#fff; font-size:10px; font-weight:700; border-radius:20px; padding:1px 6px; margin-left:auto; }
+    .sb-footer { padding:20px; border-top:1px solid rgba(255,255,255,0.08); text-align:center; }
+    .sb-footer-icon { width:56px; height:56px; margin:0 auto 10px; background:rgba(255,255,255,0.08); border-radius:50%; display:flex; align-items:center; justify-content:center; }
+    .sb-footer-icon svg { width:32px; height:32px; }
+    .sb-footer h6 { color:#fff; font-size:13px; font-weight:700; margin-bottom:2px; }
+    .sb-footer span { color:rgba(255,255,255,0.5); font-size:11px; }
+    .main-content { margin-left:230px; min-height:100vh; display:flex; flex-direction:column; }
+
+    /* TOPBAR */
+    .topbar { background:#fff; border-bottom:1px solid #e9ecef; padding:0 28px; height:68px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:99; }
+    .topbar-left { display:flex; align-items:center; gap:16px; }
+    .hamburger { background:none; border:none; cursor:pointer; font-size:20px; color:#6b7280; padding:0; }
+    .topbar-title h5 { font-size:17px; font-weight:700; color:#111827; margin:0 0 2px; }
+    .topbar-title span { font-size:12px; color:#9ca3af; }
+    .topbar-right { display:flex; align-items:center; gap:14px; }
+    .topbar-date,.topbar-time { display:flex; align-items:center; gap:6px; font-size:13px; color:#374151; font-weight:500; }
+    .topbar-date i,.topbar-time i { color:#6b7280; font-size:15px; }
+    .notif-dropdown-wrap { position:relative; }
+    .notif-btn { position:relative; background:none; border:none; cursor:pointer; font-size:20px; color:#6b7280; padding:4px; display:flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:10px; transition:background 0.2s; }
+    .notif-btn:hover { background:#f3f4f6; }
+    .notif-badge { position:absolute; top:-2px; right:-2px; min-width:18px; height:18px; border-radius:50%; background:#ef4444; color:#fff; font-size:10px; font-weight:700; display:none; align-items:center; justify-content:center; border:2px solid #fff; padding:0 3px; }
+    .notif-dropdown { display:none; position:absolute; top:calc(100% + 10px); right:0; width:360px; background:#fff; border-radius:16px; box-shadow:0 8px 32px rgba(0,0,0,0.15); z-index:9999; border:1px solid #e9ecef; overflow:hidden; }
+    .notif-dropdown.open { display:block; animation:fadeDown 0.2s ease; }
+    @keyframes fadeDown { from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:translateY(0);} }
+    .nd-header { padding:14px 18px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #f3f4f6; }
+    .nd-header h6 { font-size:14px; font-weight:700; color:#111827; margin:0; }
+    .nd-mark-all { font-size:12px; color:#2563eb; font-weight:600; border:none; background:none; cursor:pointer; padding:0; }
+    .nd-mark-all:hover { text-decoration:underline; }
+    .nd-item { display:flex; align-items:flex-start; gap:12px; padding:12px 18px; border-bottom:1px solid #f9fafb; cursor:pointer; transition:background 0.15s; }
+    .nd-item:hover { background:#f8faff; }
+    .nd-item.unread { background:#f0f6ff; }
+    .nd-item:last-child { border-bottom:none; }
+    .nd-icon { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; }
+    .nd-icon.entry{background:#dbeafe;color:#2563eb;} .nd-icon.exit{background:#f0fdf4;color:#16a34a;} .nd-icon.alert{background:#fef2f2;color:#ef4444;} .nd-icon.visitor{background:#fdf4ff;color:#9333ea;} .nd-icon.info{background:#fff7ed;color:#f97316;} .nd-icon.default{background:#f3f4f6;color:#6b7280;}
+    .nd-content { flex:1; min-width:0; }
+    .nd-title { font-size:13px; font-weight:700; color:#111827; margin-bottom:2px; }
+    .nd-msg   { font-size:12px; color:#6b7280; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .nd-time  { font-size:11px; color:#9ca3af; margin-top:3px; }
+    .nd-dot   { width:8px; height:8px; border-radius:50%; background:#2563eb; flex-shrink:0; margin-top:5px; }
+    .nd-footer { padding:12px 18px; text-align:center; border-top:1px solid #f3f4f6; }
+    .nd-footer a { font-size:13px; font-weight:600; color:#2563eb; text-decoration:none; }
+    .nd-footer a:hover { text-decoration:underline; }
+    .nd-empty { padding:24px 18px; text-align:center; color:#9ca3af; font-size:13px; }
+    .admin-dropdown-wrap { position:relative; }
+    .admin-btn { display:flex; align-items:center; gap:8px; background:none; border:none; cursor:pointer; font-size:13.5px; font-weight:600; color:#374151; padding:6px 10px; border-radius:10px; transition:background 0.2s; }
+    .admin-btn:hover { background:#f3f4f6; }
+    .admin-avatar { width:36px; height:36px; border-radius:50%; background:#e5e7eb; display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0; }
+    .admin-avatar img { width:100%; height:100%; object-fit:cover; }
+    .admin-dropdown { display:none; position:absolute; top:calc(100% + 10px); right:0; width:230px; background:#fff; border-radius:14px; box-shadow:0 8px 32px rgba(0,0,0,0.15); z-index:9999; border:1px solid #e9ecef; overflow:hidden; }
+    .admin-dropdown.open { display:block; animation:fadeDown 0.2s ease; }
+    .ad-user-info { padding:16px 16px 12px; border-bottom:1px solid #f3f4f6; }
+    .ad-user-name  { font-size:13.5px; font-weight:700; color:#111827; margin-bottom:2px; }
+    .ad-user-email { font-size:12px; color:#6b7280; word-break:break-all; }
+    .ad-user-role  { display:inline-block; margin-top:6px; font-size:11px; font-weight:600; padding:2px 10px; border-radius:20px; background:#eff6ff; color:#2563eb; }
+    .ad-menu-item { display:flex; align-items:center; gap:10px; padding:11px 16px; font-size:13.5px; color:#374151; font-weight:500; cursor:pointer; transition:background 0.15s; border:none; background:none; width:100%; text-align:left; text-decoration:none; }
+    .ad-menu-item:hover { background:#f9fafb; color:#111827; }
+    .ad-menu-item i { font-size:16px; color:#6b7280; width:18px; text-align:center; }
+    .ad-divider { border:none; border-top:1px solid #f3f4f6; margin:4px 0; }
+    .ad-logout { color:#ef4444 !important; } .ad-logout i { color:#ef4444 !important; } .ad-logout:hover { background:#fef2f2 !important; }
+
+    /* PAGE */
+    .page-body { padding:24px 28px; flex:1; }
+    .filter-card { background:#fff; border-radius:16px; box-shadow:0 1px 8px rgba(0,0,0,0.06); padding:20px 24px 18px; margin-bottom:20px; }
+    .filter-card h6 { font-size:15px; font-weight:700; color:#111827; margin:0 0 16px; }
+    .filter-row { display:flex; align-items:flex-end; gap:14px; flex-wrap:wrap; }
+    .filter-group { display:flex; flex-direction:column; gap:6px; flex:1; min-width:130px; }
+    .filter-group label { font-size:12px; font-weight:600; color:#374151; }
+    .date-wrap { position:relative; }
+    .date-wrap input { width:100%; height:42px; border:1.5px solid #e2e8f0; border-radius:10px; padding:0 36px 0 12px; font-family:"Poppins",sans-serif; font-size:13px; color:#374151; outline:none; background:#fff; transition:border-color 0.2s; }
+    .date-wrap input:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.1); }
+    .date-wrap i { position:absolute; right:11px; top:50%; transform:translateY(-50%); color:#9ca3af; font-size:14px; pointer-events:none; }
+    .f-select { width:100%; height:42px; border:1.5px solid #e2e8f0; border-radius:10px; padding:0 32px 0 12px; font-family:"Poppins",sans-serif; font-size:13px; color:#374151; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E") no-repeat right 12px center; -webkit-appearance:none; appearance:none; outline:none; cursor:pointer; transition:border-color 0.2s; }
+    .f-select:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.1); }
+    .filter-btns { display:flex; gap:8px; align-items:flex-end; flex-shrink:0; }
+    .btn-reset-f { display:inline-flex; align-items:center; gap:6px; padding:0 16px; height:42px; background:#fff; border:1.5px solid #e2e8f0; border-radius:10px; font-family:"Poppins",sans-serif; font-size:13px; font-weight:600; color:#374151; cursor:pointer; }
+    .btn-reset-f:hover { background:#f9fafb; }
+    .btn-apply { display:inline-flex; align-items:center; gap:6px; padding:0 18px; height:42px; background:#2563eb; border:none; border-radius:10px; font-family:"Poppins",sans-serif; font-size:13px; font-weight:600; color:#fff; cursor:pointer; box-shadow:0 3px 10px rgba(37,99,235,0.3); }
+    .btn-apply:hover { background:#1d4ed8; }
+    .stat-row { display:flex; gap:14px; margin-bottom:20px; flex-wrap:wrap; }
+    .stat-card { background:#fff; border-radius:14px; box-shadow:0 1px 8px rgba(0,0,0,0.06); padding:18px 20px; display:flex; align-items:center; gap:14px; flex:1; min-width:150px; }
+    .stat-icon { width:52px; height:52px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:24px; color:#fff; flex-shrink:0; }
+    .stat-icon.blue{background:#3b82f6;} .stat-icon.green{background:#22c55e;} .stat-icon.orange{background:#f97316;} .stat-icon.purple{background:#a855f7;} .stat-icon.teal{background:#14b8a6;}
+    .stat-info .stat-label { font-size:12px; color:#6b7280; font-weight:500; margin-bottom:2px; }
+    .stat-info .stat-num   { font-size:26px; font-weight:800; color:#111827; line-height:1.1; }
+    .stat-info .stat-num.sm { font-size:20px; }
+    .stat-info .stat-sub   { font-size:11.5px; margin-top:3px; color:#6b7280; }
+    .stat-sub .up{color:#22c55e;font-weight:600;} .stat-sub .live{color:#22c55e;font-weight:600;} .stat-sub .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#22c55e;margin-right:3px;} .stat-sub .note{font-size:11px;color:#9ca3af;}
+    .chart-card { background:#fff; border-radius:16px; box-shadow:0 1px 8px rgba(0,0,0,0.06); padding:20px; height:100%; }
+    .chart-card-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; flex-wrap:wrap; gap:8px; }
+    .chart-card-header h6 { font-size:14px; font-weight:700; color:#111827; margin:0; }
+    .chart-legend { display:flex; gap:14px; }
+    .cl-item { display:flex; align-items:center; gap:5px; font-size:12px; font-weight:500; color:#374151; }
+    .cl-dot { width:8px; height:8px; border-radius:50%; }
+    .donut-wrap { position:relative; width:200px; height:200px; margin:0 auto; }
+    .donut-center { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); text-align:center; }
+    .donut-center .dc-num   { font-size:28px; font-weight:800; color:#111827; line-height:1; }
+    .donut-center .dc-label { font-size:12px; color:#9ca3af; font-weight:500; margin-top:2px; }
+    .donut-legend { margin-top:16px; }
+    .dl-item { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; font-size:13px; }
+    .dl-left  { display:flex; align-items:center; gap:8px; }
+    .dl-dot   { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+    .dl-name  { color:#374151; font-weight:500; }
+    .dl-val   { color:#111827; font-weight:700; font-size:12.5px; }
+    .dept-bar-row { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+    .dept-bar-label { font-size:11.5px; color:#374151; text-align:right; flex-shrink:0; width:140px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .dept-bar-track { flex:1; height:14px; background:#f3f4f6; border-radius:4px; overflow:hidden; }
+    .dept-bar-fill  { height:100%; border-radius:4px; transition:width 0.6s ease; }
+    .dept-bar-val   { font-size:12px; font-weight:600; color:#374151; flex-shrink:0; width:90px; }
+    .summary-table { width:100%; border-collapse:collapse; }
+    .summary-table th { font-size:12.5px; font-weight:600; color:#6b7280; padding:10px 12px; text-align:left; border-bottom:1.5px solid #f3f4f6; background:#fafafa; }
+    .summary-table td { font-size:13px; color:#374151; padding:12px 12px; border-bottom:1px solid #f9fafb; vertical-align:middle; }
+    .summary-table tr:last-child td { border-bottom:none; }
+    .summary-table tr:hover td { background:#fafbff; }
+    .metric-name { font-weight:600; color:#111827; }
+    .change-up   { color:#22c55e; font-weight:700; font-size:12.5px; }
+    .change-down { color:#ef4444; font-weight:700; font-size:12.5px; }
+    .change-same { color:#9ca3af; font-weight:600; font-size:12.5px; }
+    /* loading overlay */
+    .chart-loading { display:flex; align-items:center; justify-content:center; height:200px; color:#9ca3af; font-size:13px; gap:8px; }
+    .page-footer { text-align:center; padding:16px; font-size:12.5px; color:#9ca3af; border-top:1px solid #e9ecef; background:#fff; }
+    @media(max-width:991.98px){ .sidebar{transform:translateX(-100%); transition:transform 0.3s;} .sidebar.open{transform:translateX(0);} .main-content{margin-left:0;} }
+    @media(max-width:767px){ .page-body{padding:16px;} }
+  </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+  <div class="sb-brand">
+    <div class="sb-brand-icon">
+      <svg viewBox="0 0 32 32" fill="none"><path d="M16 3L4 8v10c0 7 5.5 13.5 12 15.5C22.5 31.5 28 25 28 18V8L16 3z" fill="rgba(59,130,246,0.3)" stroke="#3b82f6" stroke-width="1.5"/><rect x="7" y="16" width="18" height="9" rx="2.5" fill="white" opacity="0.9"/><path d="M9 16l2.5-5h9l2.5 5" fill="white" opacity="0.6"/><circle cx="11" cy="25" r="2.5" fill="#3b82f6"/><circle cx="21" cy="25" r="2.5" fill="#3b82f6"/></svg>
+    </div>
+    <div class="sb-brand-text"><h6>Vehicle Entry System</h6><span>ANPR Dashboard</span></div>
+  </div>
+  <nav class="sb-nav">
+    <a href="dashboard.html"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+    <a href="add_vehicle.html"><i class="bi bi-plus-circle"></i> Add Vehicle</a>
+    <a href="vehicles.html"><i class="bi bi-car-front"></i> Vehicles</a>
+    <a href="visitors.html"><i class="bi bi-people"></i> Visitors</a>
+    <a href="entry_exit_records.html"><i class="bi bi-arrow-left-right"></i> Entry / Exit Records</a>
+    <a href="reports.html"><i class="bi bi-file-earmark-bar-graph"></i> Reports</a>
+    <a href="analytics.html" class="active"><i class="bi bi-bar-chart-line"></i> Analytics</a>
+    <a href="blacklisted_vehicles.html"><i class="bi bi-shield-x"></i> Blacklisted Vehicles</a>
+    <a href="notifications.html"><i class="bi bi-bell"></i> Notifications <span class="sb-notif-count" id="sidebarNotifCount">0</span></a>
+    <a href="settings.html"><i class="bi bi-gear"></i> Settings</a>
+    <a href="users.html"><i class="bi bi-person-circle"></i> Users</a>
+    <a href="anpr_gate.html"><i class="bi bi-person-circle"></i> ANPR Gate</a>
+  </nav>
+  <div class="sb-footer">
+    <div class="sb-footer-icon">
+      <svg viewBox="0 0 40 40" fill="none"><path d="M20 4L6 10v12c0 8.5 6 16 14 18.5C28 38 34 30.5 34 22V10L20 4z" fill="rgba(59,130,246,0.2)" stroke="#3b82f6" stroke-width="1.5"/><rect x="9" y="21" width="22" height="11" rx="3" fill="#3b82f6" opacity="0.7"/><path d="M11 21l3.5-7h11l3.5 7" fill="#3b82f6" opacity="0.5"/><circle cx="14" cy="32" r="3" fill="white"/><circle cx="26" cy="32" r="3" fill="white"/></svg>
+    </div>
+    <h6>Your Company</h6><span>Smart &amp; Secure Campus</span>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="hamburger" onclick="document.getElementById('sidebar').classList.toggle('open')"><i class="bi bi-list"></i></button>
+      <div class="topbar-title"><h5>Analytics</h5><span>Dashboard &gt; Analytics</span></div>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-date"><i class="bi bi-calendar3"></i><span id="topDate"></span></div>
+      <div class="topbar-time"><i class="bi bi-clock"></i><span id="topTime"></span></div>
+      <!-- NOTIFICATION DROPDOWN -->
+      <div class="notif-dropdown-wrap">
+        <button class="notif-btn" onclick="toggleNotifDropdown()"><i class="bi bi-bell"></i><span class="notif-badge" id="topbarUnreadBadge">0</span></button>
+        <div class="notif-dropdown" id="notifDropdown">
+          <div class="nd-header"><h6>Notifications</h6><button class="nd-mark-all" onclick="markAllReadTopbar()">Mark all as read</button></div>
+          <div id="ndList"><div class="nd-empty">Loading...</div></div>
+          <div class="nd-footer"><a href="notifications.html">View All Notifications</a></div>
+        </div>
+      </div>
+      <!-- ADMIN DROPDOWN -->
+      <div class="admin-dropdown-wrap">
+        <button class="admin-btn" onclick="toggleAdminDropdown()">
+          <div class="admin-avatar"><i class="bi bi-person-fill" style="font-size:20px;color:#9ca3af;" id="topAvatarIcon"></i><img id="topAvatarImg" style="display:none;width:100%;height:100%;object-fit:cover;" src=""/></div>
+          <span id="topUserName">Admin</span><i class="bi bi-chevron-down" style="font-size:11px;"></i>
+        </button>
+        <div class="admin-dropdown" id="adminDropdown">
+          <div class="ad-user-info"><div class="ad-user-name" id="adUserName">Admin</div><div class="ad-user-email" id="adUserEmail">admin@yourcompany.com</div><span class="ad-user-role" id="adUserRole">Super Admin</span></div>
+          <a href="#" class="ad-menu-item"><i class="bi bi-person-circle"></i> My Profile</a>
+          <a href="settings.html" class="ad-menu-item"><i class="bi bi-gear"></i> Settings</a>
+          <a href="#" class="ad-menu-item"><i class="bi bi-question-circle"></i> Help &amp; Support</a>
+          <hr class="ad-divider"/>
+          <button class="ad-menu-item ad-logout" onclick="logout()"><i class="bi bi-box-arrow-right"></i> Logout</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-body">
+
+    <!-- FILTER -->
+    <div class="filter-card">
+      <h6>Filter Analytics</h6>
+      <div class="filter-row">
+        <div class="filter-group" style="min-width:130px;max-width:160px;">
+          <label>From Date</label>
+          <div class="date-wrap"><input type="date" id="filterDateFrom"/><i class="bi bi-calendar3"></i></div>
+        </div>
+        <div class="filter-group" style="min-width:130px;max-width:160px;">
+          <label>To Date</label>
+          <div class="date-wrap"><input type="date" id="filterDateTo"/><i class="bi bi-calendar3"></i></div>
+        </div>
+        <div class="filter-group">
+          <label>Department</label>
+          <select class="f-select" id="filterDept"><option value="">All Departments</option></select>
+        </div>
+        <div class="filter-group">
+          <label>Vehicle Type</label>
+          <select class="f-select" id="filterType"><option value="">All Types</option><option value="Car">Car</option><option value="Scooter">Scooter</option><option value="Bike">Bike</option><option value="Other">Other</option></select>
+        </div>
+        <div class="filter-group">
+          <label>Record Type</label>
+          <select class="f-select" id="filterRecord"><option value="">All (Entry / Exit)</option><option value="Inside">Entry Only</option><option value="Exited">Exit Only</option></select>
+        </div>
+        <div class="filter-group">
+          <label>Gate</label>
+          <select class="f-select" id="filterGate"><option value="">All Gates</option><option value="Main Gate">Main Gate</option><option value="Exit Gate">Exit Gate</option><option value="Side Gate">Side Gate</option></select>
+        </div>
+        <div class="filter-btns">
+          <button class="btn-reset-f" onclick="resetFilters()"><i class="bi bi-arrow-counterclockwise"></i> Reset</button>
+          <button class="btn-apply" onclick="loadAnalytics()"><i class="bi bi-funnel-fill"></i> Apply Filters</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STAT CARDS -->
+    <div class="stat-row mb-3">
+      <div class="stat-card"><div class="stat-icon blue"><i class="bi bi-box-arrow-in-right"></i></div><div class="stat-info"><div class="stat-label">Total Entries</div><div class="stat-num" id="statEntries">--</div><div class="stat-sub" id="statEntriesSub">Loading...</div></div></div>
+      <div class="stat-card"><div class="stat-icon green"><i class="bi bi-box-arrow-right"></i></div><div class="stat-info"><div class="stat-label">Total Exits</div><div class="stat-num" id="statExits">--</div><div class="stat-sub" id="statExitsSub">Loading...</div></div></div>
+      <div class="stat-card"><div class="stat-icon orange"><i class="bi bi-car-front-fill"></i></div><div class="stat-info"><div class="stat-label">Currently Inside</div><div class="stat-num" id="statInside">--</div><div class="stat-sub"><span class="dot"></span><span class="live">Live on campus</span></div></div></div>
+      <div class="stat-card"><div class="stat-icon purple"><i class="bi bi-clock-fill"></i></div><div class="stat-info"><div class="stat-label">Avg. Duration</div><div class="stat-num sm" id="statAvgDur">--:--:--</div><div class="stat-sub"><span class="note">Hours : Minutes : Seconds</span></div></div></div>
+      <div class="stat-card"><div class="stat-icon teal"><i class="bi bi-bar-chart-fill"></i></div><div class="stat-info"><div class="stat-label">Total Movements</div><div class="stat-num" id="statMovements">--</div><div class="stat-sub" id="statMovementsSub">Loading...</div></div></div>
+    </div>
+
+    <!-- ROW 1: Trend + Donut + Dept -->
+    <div class="row g-3 mb-3">
+      <div class="col-lg-5">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <h6>Entries vs Exits Trend</h6>
+            <div class="chart-legend">
+              <div class="cl-item"><span class="cl-dot" style="background:#3b82f6;"></span>Entries</div>
+              <div class="cl-item"><span class="cl-dot" style="background:#22c55e;"></span>Exits</div>
+            </div>
+          </div>
+          <canvas id="trendChart" height="200"></canvas>
+        </div>
+      </div>
+      <div class="col-lg-3">
+        <div class="chart-card">
+          <div class="chart-card-header"><h6>Vehicle Type Distribution</h6></div>
+          <div class="donut-wrap">
+            <canvas id="donutChart"></canvas>
+            <div class="donut-center"><div class="dc-num" id="donutTotal">0</div><div class="dc-label">Total</div></div>
+          </div>
+          <div class="donut-legend mt-3" id="donutLegend"></div>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="chart-card">
+          <div class="chart-card-header"><h6>Department Wise Movements</h6></div>
+          <div id="deptBarsWrap" style="padding-top:4px;">
+            <div class="chart-loading"><i class="bi bi-hourglass-split"></i> Loading...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROW 2: Peak Hours + Summary -->
+    <div class="row g-3">
+      <div class="col-lg-7">
+        <div class="chart-card">
+          <div class="chart-card-header"><h6>Peak Hours (By Entries)</h6></div>
+          <canvas id="peakChart" height="130"></canvas>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="chart-card">
+          <div class="chart-card-header"><h6>Summary Overview</h6></div>
+          <table class="summary-table">
+            <thead><tr><th>Metric</th><th>This Period</th><th>Prev Period</th><th>Change</th></tr></thead>
+            <tbody id="summaryTableBody">
+              <tr><td colspan="4" style="text-align:center;color:#9ca3af;padding:20px;">Loading data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  <div class="page-footer">© 2025 Vehicle Entry System. All Rights Reserved.</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+
+// ── Clock ──
+function updateClock(){
+  const now=new Date();
+  document.getElementById('topDate').textContent=now.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+  let h=now.getHours(),m=now.getMinutes(),s=now.getSeconds(),ap=h>=12?'PM':'AM';
+  h=h%12||12;
+  document.getElementById('topTime').textContent=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+' '+ap;
+}
+updateClock(); setInterval(updateClock,1000);
+
+// ── TOPBAR ──
+const storedUser=localStorage.getItem('loggedInUser');
+if(storedUser){
+  const u=JSON.parse(storedUser);
+  document.getElementById('topUserName').textContent=u.full_name||'Admin';
+  document.getElementById('adUserName').textContent=u.full_name||'Admin';
+  document.getElementById('adUserEmail').textContent=u.email||'';
+  document.getElementById('adUserRole').textContent=u.role||'Admin';
+  if(u.profile_image){ document.getElementById('topAvatarImg').src='http://127.0.0.1:5000/'+u.profile_image; document.getElementById('topAvatarImg').style.display='block'; document.getElementById('topAvatarIcon').style.display='none'; }
+}
+function logout(){ if(confirm('Are you sure you want to logout?')){ localStorage.removeItem('loggedInUser'); window.location.href='login.html'; } }
+function toggleNotifDropdown(){ const dd=document.getElementById('notifDropdown'); dd.classList.toggle('open'); document.getElementById('adminDropdown').classList.remove('open'); if(dd.classList.contains('open')) loadTopbarNotifications(); }
+function toggleAdminDropdown(){ document.getElementById('adminDropdown').classList.toggle('open'); document.getElementById('notifDropdown').classList.remove('open'); }
+document.addEventListener('click',function(e){ if(!e.target.closest('.notif-dropdown-wrap')) document.getElementById('notifDropdown').classList.remove('open'); if(!e.target.closest('.admin-dropdown-wrap')) document.getElementById('adminDropdown').classList.remove('open'); });
+
+function getNotifIcon(type){ const map={'Entry':'entry bi-box-arrow-in-right','Exit':'exit bi-box-arrow-right','Alert':'alert bi-exclamation-triangle-fill','Visitor':'visitor bi-person-fill','Info':'info bi-info-circle-fill'}; const parts=(map[type]||'default bi-bell-fill').split(' '); return `<div class="nd-icon ${parts[0]}"><i class="bi ${parts[1]}"></i></div>`; }
+function loadTopbarNotifications(){
+  fetch('http://127.0.0.1:5000/api/notifications/topbar').then(r=>r.json()).then(function(data){
+    if(!data.success) return;
+    const count=data.unread_count;
+    const badge=document.getElementById('topbarUnreadBadge');
+    if(count>0){ badge.textContent=count>9?'9+':count; badge.style.display='flex'; } else { badge.style.display='none'; }
+    const sb=document.getElementById('sidebarNotifCount'); if(sb) sb.textContent=count;
+    const list=document.getElementById('ndList');
+    if(!data.notifications||data.notifications.length===0){ list.innerHTML='<div class="nd-empty">No notifications yet</div>'; return; }
+    let html='';
+    data.notifications.forEach(function(n){ const isUnread=n.status==='Unread'; html+=`<div class="nd-item ${isUnread?'unread':''}" onclick="markNotifRead(${n.notification_id})">${getNotifIcon(n.notification_type)}<div class="nd-content"><div class="nd-title">${n.title}</div><div class="nd-msg">${n.message}</div><div class="nd-time"><i class="bi bi-clock" style="font-size:10px;"></i> ${n.created_at}</div></div>${isUnread?'<div class="nd-dot"></div>':''}</div>`; });
+    list.innerHTML=html;
+  }).catch(function(){ document.getElementById('ndList').innerHTML='<div class="nd-empty">Cannot connect to server</div>'; });
+}
+function markNotifRead(id){ fetch(`http://127.0.0.1:5000/api/notifications/${id}/read`,{method:'PATCH'}).then(r=>r.json()).then(function(){ loadTopbarNotifications(); }); }
+function markAllReadTopbar(){ fetch('http://127.0.0.1:5000/api/notifications/read-all',{method:'PATCH'}).then(r=>r.json()).then(function(){ loadTopbarNotifications(); }); }
+loadTopbarNotifications(); setInterval(loadTopbarNotifications,30000);
+
+// ── Load departments ──
+fetch('http://127.0.0.1:5000/api/departments').then(r=>r.json()).then(function(data){
+  if(data.success){ const sel=document.getElementById('filterDept'); data.departments.forEach(function(d){ const o=document.createElement('option'); o.value=d.department_id; o.textContent=d.department_name; sel.appendChild(o); }); }
+});
+
+// ── Default date range: last 7 days ──
+const today   = new Date();
+const weekAgo = new Date(); weekAgo.setDate(today.getDate()-6);
+document.getElementById('filterDateFrom').value = weekAgo.toISOString().split('T')[0];
+document.getElementById('filterDateTo').value   = today.toISOString().split('T')[0];
+
+// ── Chart instances ──
+let trendChartInst = null;
+let donutChartInst = null;
+let peakChartInst  = null;
+
+const DONUT_COLORS = ['#3b82f6','#22c55e','#f59e0b','#a855f7','#ef4444','#14b8a6'];
+const DEPT_COLORS  = ['#3b82f6','#22c55e','#f97316','#a855f7','#ef4444','#14b8a6','#9ca3af'];
+
+// ════════════════════════════════════════════
+//  LOAD ANALYTICS FROM BACKEND
+// ════════════════════════════════════════════
+function loadAnalytics(){
+  const dateFrom = document.getElementById('filterDateFrom').value;
+  const dateTo   = document.getElementById('filterDateTo').value;
+  const dept     = document.getElementById('filterDept').value;
+  const vtype    = document.getElementById('filterType').value;
+  const record   = document.getElementById('filterRecord').value;
+
+  let url = `http://127.0.0.1:5000/api/analytics?`;
+  if(dateFrom) url += `date_from=${dateFrom}&`;
+  if(dateTo)   url += `date_to=${dateTo}&`;
+  if(dept)     url += `department_id=${dept}&`;
+  if(vtype)    url += `vehicle_type=${encodeURIComponent(vtype)}&`;
+  if(record)   url += `status=${encodeURIComponent(record)}&`;
+
+  // Show loading states
+  document.getElementById('statEntries').textContent    = '--';
+  document.getElementById('statExits').textContent      = '--';
+  document.getElementById('statInside').textContent     = '--';
+  document.getElementById('statAvgDur').textContent     = '--:--:--';
+  document.getElementById('statMovements').textContent  = '--';
+  document.getElementById('statEntriesSub').textContent = 'Loading...';
+  document.getElementById('statExitsSub').textContent   = 'Loading...';
+  document.getElementById('statMovementsSub').textContent = 'Loading...';
+
+  fetch(url)
+    .then(r => r.json())
+    .then(function(data){
+      if(!data.success){ console.error(data.message); return; }
+
+      // ── STAT CARDS ──
+      const s = data.stats;
+      document.getElementById('statEntries').textContent   = s.total_entries;
+      document.getElementById('statExits').textContent     = s.total_exits;
+      document.getElementById('statInside').textContent    = s.inside_now;
+      document.getElementById('statAvgDur').textContent    = s.avg_duration || '00:00:00';
+      document.getElementById('statMovements').textContent = s.total_movements;
+
+      // Change % vs previous period
+      function changePct(curr, prev){
+        if(!prev || prev===0) return curr > 0 ? `<span class="up">↑ New</span>` : `<span class="change-same">—</span>`;
+        const pct = Math.round((curr-prev)/prev*100);
+        if(pct > 0) return `<span class="up">↑ ${pct}%</span> <span style="color:#9ca3af;">vs prev period</span>`;
+        if(pct < 0) return `<span class="change-down">↓ ${Math.abs(pct)}%</span> <span style="color:#9ca3af;">vs prev period</span>`;
+        return `<span class="change-same">— No change</span>`;
+      }
+      document.getElementById('statEntriesSub').innerHTML   = changePct(s.total_entries,   s.prev_entries);
+      document.getElementById('statExitsSub').innerHTML     = changePct(s.total_exits,     s.prev_exits);
+      document.getElementById('statMovementsSub').innerHTML = changePct(s.total_movements, s.prev_movements);
+
+      // ── TREND CHART ──
+      const trendLabels = data.trend.map(function(t){ return t.date; });
+      const trendEntry  = data.trend.map(function(t){ return t.entries; });
+      const trendExit   = data.trend.map(function(t){ return t.exits; });
+
+      if(trendChartInst) trendChartInst.destroy();
+      const tCtx = document.getElementById('trendChart').getContext('2d');
+      const gradE = tCtx.createLinearGradient(0,0,0,200);
+      gradE.addColorStop(0,'rgba(59,130,246,0.2)'); gradE.addColorStop(1,'rgba(59,130,246,0.01)');
+      const gradX = tCtx.createLinearGradient(0,0,0,200);
+      gradX.addColorStop(0,'rgba(34,197,94,0.15)'); gradX.addColorStop(1,'rgba(34,197,94,0.01)');
+      trendChartInst = new Chart(tCtx,{
+        type:'line',
+        data:{ labels:trendLabels, datasets:[
+          {label:'Entries',data:trendEntry,borderColor:'#3b82f6',backgroundColor:gradE,borderWidth:2.5,pointRadius:4,pointBackgroundColor:'#3b82f6',tension:0.4,fill:true},
+          {label:'Exits',  data:trendExit, borderColor:'#22c55e',backgroundColor:gradX,borderWidth:2.5,pointRadius:4,pointBackgroundColor:'#22c55e',tension:0.4,fill:true}
+        ]},
+        options:{ responsive:true,maintainAspectRatio:true, plugins:{legend:{display:false}},
+          scales:{ x:{grid:{display:false},ticks:{font:{size:11},color:'#9ca3af',maxRotation:45}},
+                   y:{grid:{color:'#f3f4f6'},ticks:{font:{size:11},color:'#9ca3af'},beginAtZero:true} }}
+      });
+
+      // ── DONUT CHART ──
+      const byType  = data.by_type;
+      const dtypes  = byType.map(function(t){ return t.vehicle_type; });
+      const dcounts = byType.map(function(t){ return t.count; });
+      const dtotal  = dcounts.reduce(function(a,b){ return a+b; }, 0);
+
+      document.getElementById('donutTotal').textContent = dtotal;
+
+      if(donutChartInst) donutChartInst.destroy();
+      donutChartInst = new Chart(document.getElementById('donutChart').getContext('2d'),{
+        type:'doughnut',
+        data:{ labels:dtypes, datasets:[{data:dcounts, backgroundColor:DONUT_COLORS, borderWidth:3, borderColor:'#fff', hoverOffset:4}]},
+        options:{ cutout:'70%', plugins:{legend:{display:false}}, animation:{animateScale:true}}
+      });
+
+      const legendEl = document.getElementById('donutLegend');
+      legendEl.innerHTML = '';
+      if(dtypes.length === 0){
+        legendEl.innerHTML = '<div class="dl-item"><div class="dl-left"><span class="dl-name" style="color:#9ca3af;">No data for this period</span></div></div>';
+      } else {
+        byType.forEach(function(t, i){
+          const pct = dtotal > 0 ? ((t.count/dtotal)*100).toFixed(1) : 0;
+          legendEl.insertAdjacentHTML('beforeend',`
+            <div class="dl-item">
+              <div class="dl-left"><span class="dl-dot" style="background:${DONUT_COLORS[i%DONUT_COLORS.length]};"></span><span class="dl-name">${t.vehicle_type}</span></div>
+              <span class="dl-val">${t.count} (${pct}%)</span>
+            </div>`);
+        });
+      }
+
+      // ── DEPARTMENT BARS ──
+      const byDept    = data.by_dept;
+      const deptWrap  = document.getElementById('deptBarsWrap');
+      deptWrap.innerHTML = '';
+      if(!byDept || byDept.length === 0){
+        deptWrap.innerHTML = '<div class="chart-loading"><i class="bi bi-bar-chart"></i> No department data</div>';
+      } else {
+        const maxVal = Math.max(...byDept.map(function(d){ return d.count; }));
+        byDept.forEach(function(d, i){
+          const pct    = maxVal > 0 ? ((d.count/maxVal)*100).toFixed(0) : 0;
+          const allPct = dtotal > 0 ? ((d.count/s.total_movements)*100).toFixed(1) : 0;
+          const color  = DEPT_COLORS[i % DEPT_COLORS.length];
+          deptWrap.insertAdjacentHTML('beforeend',`
+            <div class="dept-bar-row">
+              <div class="dept-bar-label" title="${d.department_name||'Unknown'}">${d.department_name||'Unknown'}</div>
+              <div class="dept-bar-track"><div class="dept-bar-fill" style="width:${pct}%;background:${color};"></div></div>
+              <div class="dept-bar-val">${d.count} (${allPct}%)</div>
+            </div>`);
+        });
+        // x-axis labels
+        deptWrap.insertAdjacentHTML('beforeend',`
+          <div style="display:flex;justify-content:space-between;padding:8px 0 0 140px;font-size:11px;color:#9ca3af;">
+            <span>0</span><span>${Math.round(maxVal/4)}</span><span>${Math.round(maxVal/2)}</span><span>${Math.round(maxVal*3/4)}</span><span>${maxVal}</span>
+          </div>`);
+      }
+
+      // ── PEAK HOURS CHART ──
+      const byHour   = data.by_hour;
+      const peakData = [];
+      const peakLbls = [];
+      for(let h=0; h<24; h++){
+        const found = byHour.find(function(x){ return x.hour === h; });
+        peakData.push(found ? found.count : 0);
+        if(h===0) peakLbls.push('12 AM');
+        else if(h===12) peakLbls.push('12 PM');
+        else if(h<12) peakLbls.push(h+' AM');
+        else peakLbls.push((h-12)+' PM');
+      }
+      if(peakChartInst) peakChartInst.destroy();
+      peakChartInst = new Chart(document.getElementById('peakChart').getContext('2d'),{
+        type:'bar',
+        data:{ labels:peakLbls, datasets:[{
+          label:'Entries', data:peakData,
+          backgroundColor: peakData.map(function(v){ return v===Math.max(...peakData)?'#ef4444':'#3b82f6'; }),
+          borderRadius:3, borderSkipped:false
+        }]},
+        options:{ responsive:true,maintainAspectRatio:true, plugins:{legend:{display:false}},
+          scales:{ x:{grid:{display:false},ticks:{font:{size:9},color:'#9ca3af',maxRotation:0}},
+                   y:{grid:{color:'#f3f4f6'},ticks:{font:{size:10},color:'#9ca3af'},beginAtZero:true} }}
+      });
+
+      // ── SUMMARY TABLE ──
+      const prev = data.prev_stats;
+      function changeBadge(curr, prev){
+        if(!prev||prev===0) return curr>0?`<span class="change-up">↑ New</span>`:`<span class="change-same">—</span>`;
+        const pct = Math.round((curr-prev)/prev*100);
+        if(pct>0) return `<span class="change-up">↑ ${pct}%</span>`;
+        if(pct<0) return `<span class="change-down">↓ ${Math.abs(pct)}%</span>`;
+        return `<span class="change-same">— 0%</span>`;
+      }
+      const rows = [
+        ['Total Entries',    s.total_entries,   prev.total_entries,   changeBadge(s.total_entries,   prev.total_entries)],
+        ['Total Exits',      s.total_exits,     prev.total_exits,     changeBadge(s.total_exits,     prev.total_exits)],
+        ['Currently Inside', s.inside_now,      prev.inside_now,      changeBadge(s.inside_now,      prev.inside_now)],
+        ['Avg. Duration',    s.avg_duration||'--', prev.avg_duration||'--', '—'],
+        ['Total Movements',  s.total_movements, prev.total_movements, changeBadge(s.total_movements, prev.total_movements)],
+      ];
+      const tbody = document.getElementById('summaryTableBody');
+      tbody.innerHTML = '';
+      rows.forEach(function(r){
+        tbody.insertAdjacentHTML('beforeend',`
+          <tr>
+            <td><span class="metric-name">${r[0]}</span></td>
+            <td><strong>${r[1]}</strong></td>
+            <td style="color:#6b7280;">${r[2]}</td>
+            <td>${r[3]}</td>
+          </tr>`);
+      });
+
+    })
+    .catch(function(err){
+      console.error('Analytics load error:', err);
+    });
+}
+
+function resetFilters(){
+  document.getElementById('filterDateFrom').value = weekAgo.toISOString().split('T')[0];
+  document.getElementById('filterDateTo').value   = today.toISOString().split('T')[0];
+  document.getElementById('filterDept').value   = '';
+  document.getElementById('filterType').value   = '';
+  document.getElementById('filterRecord').value = '';
+  document.getElementById('filterGate').value   = '';
+  loadAnalytics();
+}
+
+loadAnalytics();
+</script>
+</body>
+</html>

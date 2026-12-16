@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Reports - Vehicle Entry System</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:"Poppins",sans-serif; background:#f5f7fb; overflow-x:hidden; }
+    .sidebar { width:230px; min-height:100vh; background:#0d1b3e; position:fixed; top:0; left:0; display:flex; flex-direction:column; z-index:100; }
+    .sb-brand { padding:20px 20px 16px; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; gap:12px; }
+    .sb-brand-icon { width:44px; height:44px; background:rgba(255,255,255,0.1); border-radius:12px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .sb-brand-icon svg { width:26px; height:26px; }
+    .sb-brand-text h6 { color:#fff; font-size:13px; font-weight:700; margin:0 0 2px; line-height:1.2; }
+    .sb-brand-text span { color:rgba(255,255,255,0.5); font-size:10.5px; }
+    .sb-nav { padding:16px 12px; flex:1; }
+    .sb-nav a { display:flex; align-items:center; gap:12px; padding:11px 14px; border-radius:10px; color:rgba(255,255,255,0.65); font-size:13.5px; font-weight:500; text-decoration:none; margin-bottom:2px; transition:all 0.2s; }
+    .sb-nav a:hover { background:rgba(255,255,255,0.08); color:#fff; }
+    .sb-nav a.active { background:#2563eb; color:#fff; font-weight:600; }
+    .sb-nav a i { font-size:17px; width:20px; text-align:center; }
+    .sb-notif-count { background:#ef4444; color:#fff; font-size:10px; font-weight:700; border-radius:20px; padding:1px 6px; margin-left:auto; }
+    .sb-footer { padding:20px; border-top:1px solid rgba(255,255,255,0.08); text-align:center; }
+    .sb-footer-icon { width:56px; height:56px; margin:0 auto 10px; background:rgba(255,255,255,0.08); border-radius:50%; display:flex; align-items:center; justify-content:center; }
+    .sb-footer-icon svg { width:32px; height:32px; }
+    .sb-footer h6 { color:#fff; font-size:13px; font-weight:700; margin-bottom:2px; }
+    .sb-footer span { color:rgba(255,255,255,0.5); font-size:11px; }
+    .main-content { margin-left:230px; min-height:100vh; display:flex; flex-direction:column; }
+
+    /* TOPBAR */
+    .topbar { background:#fff; border-bottom:1px solid #e9ecef; padding:0 28px; height:68px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:99; }
+    .topbar-left { display:flex; align-items:center; gap:16px; }
+    .hamburger { background:none; border:none; cursor:pointer; font-size:20px; color:#6b7280; padding:0; }
+    .topbar-title h5 { font-size:17px; font-weight:700; color:#111827; margin:0 0 2px; }
+    .topbar-title span { font-size:12px; color:#9ca3af; }
+    .topbar-right { display:flex; align-items:center; gap:14px; }
+    .topbar-date,.topbar-time { display:flex; align-items:center; gap:6px; font-size:13px; color:#374151; font-weight:500; }
+    .topbar-date i,.topbar-time i { color:#6b7280; font-size:15px; }
+    /* NOTIFICATION DROPDOWN */
+    .notif-dropdown-wrap { position:relative; }
+    .notif-btn { position:relative; background:none; border:none; cursor:pointer; font-size:20px; color:#6b7280; padding:4px; display:flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:10px; transition:background 0.2s; }
+    .notif-btn:hover { background:#f3f4f6; }
+    .notif-badge { position:absolute; top:-2px; right:-2px; min-width:18px; height:18px; border-radius:50%; background:#ef4444; color:#fff; font-size:10px; font-weight:700; display:none; align-items:center; justify-content:center; border:2px solid #fff; padding:0 3px; }
+    .notif-dropdown { display:none; position:absolute; top:calc(100% + 10px); right:0; width:360px; background:#fff; border-radius:16px; box-shadow:0 8px 32px rgba(0,0,0,0.15); z-index:9999; border:1px solid #e9ecef; overflow:hidden; }
+    .notif-dropdown.open { display:block; animation:fadeDown 0.2s ease; }
+    @keyframes fadeDown { from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:translateY(0);} }
+    .nd-header { padding:14px 18px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #f3f4f6; }
+    .nd-header h6 { font-size:14px; font-weight:700; color:#111827; margin:0; }
+    .nd-mark-all { font-size:12px; color:#2563eb; font-weight:600; border:none; background:none; cursor:pointer; padding:0; }
+    .nd-mark-all:hover { text-decoration:underline; }
+    .nd-item { display:flex; align-items:flex-start; gap:12px; padding:12px 18px; border-bottom:1px solid #f9fafb; cursor:pointer; transition:background 0.15s; }
+    .nd-item:hover { background:#f8faff; }
+    .nd-item.unread { background:#f0f6ff; }
+    .nd-item:last-child { border-bottom:none; }
+    .nd-icon { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; }
+    .nd-icon.entry{background:#dbeafe;color:#2563eb;} .nd-icon.exit{background:#f0fdf4;color:#16a34a;} .nd-icon.alert{background:#fef2f2;color:#ef4444;} .nd-icon.visitor{background:#fdf4ff;color:#9333ea;} .nd-icon.info{background:#fff7ed;color:#f97316;} .nd-icon.default{background:#f3f4f6;color:#6b7280;}
+    .nd-content { flex:1; min-width:0; }
+    .nd-title { font-size:13px; font-weight:700; color:#111827; margin-bottom:2px; }
+    .nd-msg   { font-size:12px; color:#6b7280; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .nd-time  { font-size:11px; color:#9ca3af; margin-top:3px; }
+    .nd-dot   { width:8px; height:8px; border-radius:50%; background:#2563eb; flex-shrink:0; margin-top:5px; }
+    .nd-footer { padding:12px 18px; text-align:center; border-top:1px solid #f3f4f6; }
+    .nd-footer a { font-size:13px; font-weight:600; color:#2563eb; text-decoration:none; }
+    .nd-footer a:hover { text-decoration:underline; }
+    .nd-empty { padding:24px 18px; text-align:center; color:#9ca3af; font-size:13px; }
+    /* ADMIN DROPDOWN */
+    .admin-dropdown-wrap { position:relative; }
+    .admin-btn { display:flex; align-items:center; gap:8px; background:none; border:none; cursor:pointer; font-size:13.5px; font-weight:600; color:#374151; padding:6px 10px; border-radius:10px; transition:background 0.2s; }
+    .admin-btn:hover { background:#f3f4f6; }
+    .admin-avatar { width:36px; height:36px; border-radius:50%; background:#e5e7eb; display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0; }
+    .admin-avatar img { width:100%; height:100%; object-fit:cover; }
+    .admin-dropdown { display:none; position:absolute; top:calc(100% + 10px); right:0; width:230px; background:#fff; border-radius:14px; box-shadow:0 8px 32px rgba(0,0,0,0.15); z-index:9999; border:1px solid #e9ecef; overflow:hidden; }
+    .admin-dropdown.open { display:block; animation:fadeDown 0.2s ease; }
+    .ad-user-info { padding:16px 16px 12px; border-bottom:1px solid #f3f4f6; }
+    .ad-user-name  { font-size:13.5px; font-weight:700; color:#111827; margin-bottom:2px; }
+    .ad-user-email { font-size:12px; color:#6b7280; word-break:break-all; }
+    .ad-user-role  { display:inline-block; margin-top:6px; font-size:11px; font-weight:600; padding:2px 10px; border-radius:20px; background:#eff6ff; color:#2563eb; }
+    .ad-menu-item { display:flex; align-items:center; gap:10px; padding:11px 16px; font-size:13.5px; color:#374151; font-weight:500; cursor:pointer; transition:background 0.15s; border:none; background:none; width:100%; text-align:left; text-decoration:none; }
+    .ad-menu-item:hover { background:#f9fafb; color:#111827; }
+    .ad-menu-item i { font-size:16px; color:#6b7280; width:18px; text-align:center; }
+    .ad-divider { border:none; border-top:1px solid #f3f4f6; margin:4px 0; }
+    .ad-logout { color:#ef4444 !important; } .ad-logout i { color:#ef4444 !important; } .ad-logout:hover { background:#fef2f2 !important; }
+
+    /* PAGE */
+    .page-body { padding:24px 28px; flex:1; }
+
+    /* FILTER CARD */
+    .filter-card { background:#fff; border-radius:16px; box-shadow:0 1px 8px rgba(0,0,0,0.06); padding:24px; margin-bottom:24px; }
+    .filter-card-title { font-size:15px; font-weight:700; color:#111827; margin:0 0 20px; display:flex; align-items:center; gap:8px; }
+    .filter-card-title i { color:#2563eb; font-size:17px; }
+    .filter-grid-row { display:flex; gap:14px; flex-wrap:wrap; margin-bottom:14px; align-items:flex-end; }
+    .filter-group { display:flex; flex-direction:column; gap:7px; flex:1; min-width:160px; }
+    .filter-group label { font-size:12.5px; font-weight:600; color:#374151; }
+    .f-select { width:100%; height:44px; border:1.5px solid #e2e8f0; border-radius:10px; padding:0 34px 0 13px; font-family:"Poppins",sans-serif; font-size:13px; color:#374151; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E") no-repeat right 12px center; -webkit-appearance:none; appearance:none; outline:none; cursor:pointer; transition:border-color 0.2s; }
+    .f-select:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.1); }
+    .f-select.highlight { border-color:#2563eb; background-color:#f8faff; }
+    .date-wrap { position:relative; }
+    .date-wrap input { width:100%; height:44px; border:1.5px solid #e2e8f0; border-radius:10px; padding:0 36px 0 13px; font-family:"Poppins",sans-serif; font-size:13px; color:#374151; outline:none; background:#fff; cursor:pointer; transition:border-color 0.2s; }
+    .date-wrap input:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.1); }
+    .date-wrap i { position:absolute; right:12px; top:50%; transform:translateY(-50%); color:#9ca3af; font-size:14px; pointer-events:none; }
+    .search-wrap { position:relative; flex:2; min-width:220px; }
+    .search-wrap input { width:100%; height:44px; border:1.5px solid #e2e8f0; border-radius:10px; padding:0 40px 0 13px; font-family:"Poppins",sans-serif; font-size:13px; color:#374151; outline:none; transition:border-color 0.2s; }
+    .search-wrap input::placeholder { color:#c4cdd6; }
+    .search-wrap input:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.1); }
+    .search-wrap i { position:absolute; right:12px; top:50%; transform:translateY(-50%); color:#9ca3af; font-size:16px; }
+    .filter-actions { display:flex; align-items:center; justify-content:flex-end; gap:10px; }
+    .btn-reset-f { display:inline-flex; align-items:center; gap:7px; padding:0 18px; height:44px; background:#fff; border:1.5px solid #e2e8f0; border-radius:10px; font-family:"Poppins",sans-serif; font-size:13.5px; font-weight:600; color:#374151; cursor:pointer; transition:all 0.2s; }
+    .btn-reset-f:hover { background:#f9fafb; }
+    .btn-apply { display:inline-flex; align-items:center; gap:7px; padding:0 22px; height:44px; background:#2563eb; border:none; border-radius:10px; font-family:"Poppins",sans-serif; font-size:13.5px; font-weight:600; color:#fff; cursor:pointer; transition:background 0.2s; box-shadow:0 3px 12px rgba(37,99,235,0.3); }
+    .btn-apply:hover { background:#1d4ed8; }
+
+    /* SUMMARY */
+    .summary-section { background:#fff; border-radius:16px; box-shadow:0 1px 8px rgba(0,0,0,0.06); padding:24px; margin-bottom:24px; }
+    .summary-section h6 { font-size:16px; font-weight:700; color:#111827; margin:0 0 18px; display:flex; align-items:center; gap:8px; }
+    .summary-section h6 i { color:#2563eb; }
+    .summary-cards { display:flex; gap:14px; flex-wrap:wrap; }
+    .summary-card { flex:1; min-width:140px; border:1.5px solid #e8edf3; border-radius:14px; padding:16px 18px; display:flex; align-items:center; gap:14px; background:#fff; transition:all 0.2s; }
+    .summary-card:hover { border-color:#bfdbfe; box-shadow:0 4px 12px rgba(37,99,235,0.08); }
+    .summary-card-icon { width:40px; height:40px; border-radius:10px; background:#eff6ff; display:flex; align-items:center; justify-content:center; font-size:18px; color:#2563eb; flex-shrink:0; }
+    .summary-card-info .sc-label { font-size:11px; color:#9ca3af; font-weight:500; margin-bottom:4px; text-transform:uppercase; letter-spacing:0.5px; }
+    .summary-card-info .sc-value { font-size:13.5px; font-weight:700; color:#111827; line-height:1.3; }
+
+    /* STAT BADGES */
+    .stat-badges { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:20px; }
+    .stat-badge { display:flex; align-items:center; gap:8px; padding:10px 18px; border-radius:12px; font-size:13px; font-weight:600; }
+    .sb-total   { background:#eff6ff; color:#2563eb; border:1.5px solid #bfdbfe; }
+    .sb-inside  { background:#f0fdf4; color:#16a34a; border:1.5px solid #bbf7d0; }
+    .sb-exited  { background:#f3f4f6; color:#6b7280; border:1.5px solid #e5e7eb; }
+    .sb-loading { background:#fffbeb; color:#d97706; border:1.5px solid #fde68a; }
+
+    /* DOWNLOAD */
+    .download-section { background:#fff; border-radius:16px; box-shadow:0 1px 8px rgba(0,0,0,0.06); padding:24px; margin-bottom:20px; }
+    .download-section h6 { font-size:16px; font-weight:700; color:#111827; margin:0 0 6px; display:flex; align-items:center; gap:8px; }
+    .download-section h6 i { color:#2563eb; }
+    .download-section p { font-size:13px; color:#6b7280; margin:0 0 20px; }
+    .download-cards { display:flex; gap:20px; flex-wrap:wrap; }
+    .download-card { flex:1; min-width:280px; border:1.5px solid #e8edf3; border-radius:14px; padding:24px; display:flex; align-items:flex-start; gap:20px; transition:all 0.2s; }
+    .download-card:hover { border-color:#bfdbfe; box-shadow:0 4px 16px rgba(37,99,235,0.08); }
+    .pdf-icon-big { width:64px; height:72px; flex-shrink:0; background:#fef2f2; border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; border:1.5px solid #fecaca; }
+    .pdf-icon-big i { font-size:28px; color:#dc2626; margin-bottom:3px; }
+    .pdf-icon-big span { font-size:11px; font-weight:800; color:#dc2626; letter-spacing:1px; }
+    .excel-icon-big { width:64px; height:72px; flex-shrink:0; background:#f0fdf4; border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; border:1.5px solid #bbf7d0; }
+    .excel-icon-big i { font-size:28px; color:#16a34a; margin-bottom:3px; }
+    .excel-icon-big span { font-size:11px; font-weight:800; color:#16a34a; letter-spacing:1px; }
+    .download-card-info { flex:1; }
+    .download-card-info h5 { font-size:16px; font-weight:700; color:#111827; margin:0 0 6px; }
+    .download-card-info p  { font-size:13px; color:#6b7280; margin:0 0 14px; }
+    .feature-list { list-style:none; margin:0 0 20px; padding:0; }
+    .feature-list li { display:flex; align-items:center; gap:8px; font-size:13px; color:#374151; margin-bottom:8px; }
+    .feature-list li i { color:#22c55e; font-size:15px; flex-shrink:0; }
+    .btn-download-pdf { display:inline-flex; align-items:center; gap:8px; padding:0 24px; height:44px; background:#dc2626; border:none; border-radius:10px; font-family:"Poppins",sans-serif; font-size:13.5px; font-weight:600; color:#fff; cursor:pointer; transition:all 0.2s; box-shadow:0 3px 10px rgba(220,38,38,0.3); }
+    .btn-download-pdf:hover { background:#b91c1c; }
+    .btn-download-pdf:disabled { opacity:0.7; cursor:not-allowed; }
+    .btn-download-excel { display:inline-flex; align-items:center; gap:8px; padding:0 24px; height:44px; background:#16a34a; border:none; border-radius:10px; font-family:"Poppins",sans-serif; font-size:13.5px; font-weight:600; color:#fff; cursor:pointer; transition:all 0.2s; box-shadow:0 3px 10px rgba(22,163,74,0.3); }
+    .btn-download-excel:hover { background:#15803d; }
+    .btn-download-excel:disabled { opacity:0.7; cursor:not-allowed; }
+    .note-bar { background:#eff6ff; border:1.5px solid #bfdbfe; border-radius:12px; padding:14px 18px; display:flex; align-items:flex-start; gap:10px; font-size:13px; color:#374151; line-height:1.6; }
+    .note-bar i { color:#2563eb; font-size:16px; flex-shrink:0; margin-top:1px; }
+    .note-bar strong { color:#1d4ed8; }
+
+    /* TOAST */
+    .toast-wrap { position:fixed; bottom:28px; right:28px; z-index:99999; display:flex; flex-direction:column; gap:10px; }
+    .toast-item { display:flex; align-items:center; gap:12px; padding:14px 18px; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,0.15); font-size:13.5px; font-weight:600; min-width:280px; animation:slideUp 0.3s ease; }
+    @keyframes slideUp { from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);} }
+    .toast-success { background:#f0fdf4; color:#16a34a; border:1.5px solid #bbf7d0; }
+    .toast-error   { background:#fef2f2; color:#dc2626; border:1.5px solid #fecaca; }
+    .toast-loading { background:#eff6ff; color:#2563eb; border:1.5px solid #bfdbfe; }
+    .toast-item i  { font-size:18px; flex-shrink:0; }
+
+    .page-footer { text-align:center; padding:16px; font-size:12.5px; color:#9ca3af; border-top:1px solid #e9ecef; background:#fff; }
+    @media(max-width:991.98px){ .sidebar{transform:translateX(-100%); transition:transform 0.3s;} .sidebar.open{transform:translateX(0);} .main-content{margin-left:0;} .page-body{padding:16px;} .download-cards{flex-direction:column;} }
+  </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+  <div class="sb-brand">
+    <div class="sb-brand-icon">
+      <svg viewBox="0 0 32 32" fill="none"><path d="M16 3L4 8v10c0 7 5.5 13.5 12 15.5C22.5 31.5 28 25 28 18V8L16 3z" fill="rgba(59,130,246,0.3)" stroke="#3b82f6" stroke-width="1.5"/><rect x="7" y="16" width="18" height="9" rx="2.5" fill="white" opacity="0.9"/><path d="M9 16l2.5-5h9l2.5 5" fill="white" opacity="0.6"/><circle cx="11" cy="25" r="2.5" fill="#3b82f6"/><circle cx="21" cy="25" r="2.5" fill="#3b82f6"/></svg>
+    </div>
+    <div class="sb-brand-text"><h6>Vehicle Entry System</h6><span>ANPR Dashboard</span></div>
+  </div>
+  <nav class="sb-nav">
+    <a href="dashboard.html"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+    <a href="add_vehicle.html"><i class="bi bi-plus-circle"></i> Add Vehicle</a>
+    <a href="vehicles.html"><i class="bi bi-car-front"></i> Vehicles</a>
+    <a href="visitors.html"><i class="bi bi-people"></i> Visitors</a>
+    <a href="entry_exit_records.html"><i class="bi bi-arrow-left-right"></i> Entry / Exit Records</a>
+    <a href="reports.html" class="active"><i class="bi bi-file-earmark-bar-graph"></i> Reports</a>
+    <a href="analytics.html"><i class="bi bi-bar-chart-line"></i> Analytics</a>
+    <a href="blacklisted_vehicles.html"><i class="bi bi-shield-x"></i> Blacklisted Vehicles</a>
+    <a href="notifications.html"><i class="bi bi-bell"></i> Notifications <span class="sb-notif-count" id="sidebarNotifCount">0</span></a>
+    <a href="settings.html"><i class="bi bi-gear"></i> Settings</a>
+    <a href="users.html"><i class="bi bi-person-circle"></i> Users</a>
+    <a href="anpr_gate.html"><i class="bi bi-person-circle"></i> ANPR Gate</a>
+  </nav>
+  <div class="sb-footer">
+    <div class="sb-footer-icon">
+      <svg viewBox="0 0 40 40" fill="none"><path d="M20 4L6 10v12c0 8.5 6 16 14 18.5C28 38 34 30.5 34 22V10L20 4z" fill="rgba(59,130,246,0.2)" stroke="#3b82f6" stroke-width="1.5"/><rect x="9" y="21" width="22" height="11" rx="3" fill="#3b82f6" opacity="0.7"/><path d="M11 21l3.5-7h11l3.5 7" fill="#3b82f6" opacity="0.5"/><circle cx="14" cy="32" r="3" fill="white"/><circle cx="26" cy="32" r="3" fill="white"/></svg>
+    </div>
+    <h6>Your Company</h6><span>Smart &amp; Secure Campus</span>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="hamburger" onclick="document.getElementById('sidebar').classList.toggle('open')"><i class="bi bi-list"></i></button>
+      <div class="topbar-title"><h5>Reports</h5><span>Dashboard &gt; Reports</span></div>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-date"><i class="bi bi-calendar3"></i><span id="topDate"></span></div>
+      <div class="topbar-time"><i class="bi bi-clock"></i><span id="topTime"></span></div>
+
+      <!-- NOTIFICATION DROPDOWN -->
+      <div class="notif-dropdown-wrap">
+        <button class="notif-btn" onclick="toggleNotifDropdown()"><i class="bi bi-bell"></i><span class="notif-badge" id="topbarUnreadBadge">0</span></button>
+        <div class="notif-dropdown" id="notifDropdown">
+          <div class="nd-header"><h6>Notifications</h6><button class="nd-mark-all" onclick="markAllReadTopbar()">Mark all as read</button></div>
+          <div id="ndList"><div class="nd-empty">Loading...</div></div>
+          <div class="nd-footer"><a href="notifications.html">View All Notifications</a></div>
+        </div>
+      </div>
+
+      <!-- ADMIN DROPDOWN -->
+      <div class="admin-dropdown-wrap">
+        <button class="admin-btn" onclick="toggleAdminDropdown()">
+          <div class="admin-avatar"><i class="bi bi-person-fill" style="font-size:20px;color:#9ca3af;" id="topAvatarIcon"></i><img id="topAvatarImg" style="display:none;width:100%;height:100%;object-fit:cover;" src=""/></div>
+          <span id="topUserName">Admin</span><i class="bi bi-chevron-down" style="font-size:11px;"></i>
+        </button>
+        <div class="admin-dropdown" id="adminDropdown">
+          <div class="ad-user-info"><div class="ad-user-name" id="adUserName">Admin</div><div class="ad-user-email" id="adUserEmail">admin@yourcompany.com</div><span class="ad-user-role" id="adUserRole">Super Admin</span></div>
+          <a href="#" class="ad-menu-item"><i class="bi bi-person-circle"></i> My Profile</a>
+          <a href="settings.html" class="ad-menu-item"><i class="bi bi-gear"></i> Settings</a>
+          <a href="#" class="ad-menu-item"><i class="bi bi-question-circle"></i> Help &amp; Support</a>
+          <hr class="ad-divider"/>
+          <button class="ad-menu-item ad-logout" onclick="logout()"><i class="bi bi-box-arrow-right"></i> Logout</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-body">
+
+    <!-- FILTER CARD -->
+    <div class="filter-card">
+      <div class="filter-card-title"><i class="bi bi-funnel-fill"></i> Filter Reports</div>
+
+      <!-- Row 1 -->
+      <div class="filter-grid-row">
+        <div class="filter-group" style="flex:1.5;">
+          <label>Report Type <span style="color:#ef4444;">*</span></label>
+          <select class="f-select" id="reportType" onchange="onReportTypeChange()">
+            <option value="" disabled selected>Select Report Type</option>
+            <option value="Entry / Exit Report">Entry / Exit Report</option>
+            <option value="Vehicle Report">Vehicle Report</option>
+            <option value="Visitor Report">Visitor Report</option>
+            <option value="Blacklist Report">Blacklist Report</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>From Date</label>
+          <div class="date-wrap"><input type="date" id="fromDate" onchange="updateSummary()"/><i class="bi bi-calendar3"></i></div>
+        </div>
+        <div class="filter-group">
+          <label>To Date</label>
+          <div class="date-wrap"><input type="date" id="toDate" onchange="updateSummary()"/><i class="bi bi-calendar3"></i></div>
+        </div>
+        <div class="filter-group">
+          <label>Department</label>
+          <select class="f-select" id="deptFilter" onchange="updateSummary()"><option value="">All Departments</option></select>
+        </div>
+      </div>
+
+      <!-- Row 2 -->
+      <div class="filter-grid-row" style="margin-bottom:0;">
+        <div class="filter-group">
+          <label>Vehicle Type</label>
+          <select class="f-select" id="typeFilter" onchange="updateSummary()">
+            <option value="">All Types</option>
+            <option value="Car">Car</option>
+            <option value="Scooter">Scooter</option>
+            <option value="Bike">Bike</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Record Type</label>
+          <select class="f-select" id="recordType" onchange="updateSummary()">
+            <option value="">All (Entry / Exit)</option>
+            <option value="Entry Only">Entry Only</option>
+            <option value="Exit Only">Exit Only</option>
+            <option value="Currently Inside">Currently Inside</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Owner Type</label>
+          <select class="f-select" id="ownerType" onchange="updateSummary()">
+            <option value="">All (Student / Staff)</option>
+            <option value="Student">Student</option>
+            <option value="Staff">Staff</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Gate</label>
+          <select class="f-select" id="gateFilter" onchange="updateSummary()">
+            <option value="">All Gates</option>
+            <option value="Main Gate">Main Gate</option>
+            <option value="Exit Gate">Exit Gate</option>
+            <option value="Side Gate">Side Gate</option>
+          </select>
+        </div>
+        <div class="filter-group" style="flex:1.5;">
+          <label>Search (Optional)</label>
+          <div class="search-wrap"><input type="text" id="searchInput" placeholder="Search by vehicle no. or owner name..."/><i class="bi bi-search"></i></div>
+        </div>
+      </div>
+
+      <div class="filter-actions mt-3">
+        <button class="btn-reset-f" onclick="resetFilters()"><i class="bi bi-arrow-counterclockwise"></i> Reset</button>
+        <button class="btn-apply" onclick="applyFilters()"><i class="bi bi-funnel-fill"></i> Apply Filters</button>
+      </div>
+    </div>
+
+    <!-- STAT BADGES (shown after apply) -->
+    <div class="stat-badges" id="statBadges" style="display:none!important;">
+      <div class="stat-badge sb-total"><i class="bi bi-file-earmark-text"></i> Total Records: <strong id="badgeTotal">0</strong></div>
+      <div class="stat-badge sb-inside"><i class="bi bi-car-front-fill"></i> Currently Inside: <strong id="badgeInside">0</strong></div>
+      <div class="stat-badge sb-exited"><i class="bi bi-box-arrow-right"></i> Exited: <strong id="badgeExited">0</strong></div>
+    </div>
+
+    <!-- SUMMARY -->
+    <div class="summary-section">
+      <h6><i class="bi bi-clipboard-data-fill"></i> Selected Report Summary</h6>
+      <div class="summary-cards">
+        <div class="summary-card"><div class="summary-card-icon"><i class="bi bi-calendar-event"></i></div><div class="summary-card-info"><div class="sc-label">From Date</div><div class="sc-value" id="sumFromDate">Not selected</div></div></div>
+        <div class="summary-card"><div class="summary-card-icon"><i class="bi bi-calendar-check"></i></div><div class="summary-card-info"><div class="sc-label">To Date</div><div class="sc-value" id="sumToDate">Not selected</div></div></div>
+        <div class="summary-card"><div class="summary-card-icon"><i class="bi bi-file-earmark-text"></i></div><div class="summary-card-info"><div class="sc-label">Report Type</div><div class="sc-value" id="sumReportType">Not selected</div></div></div>
+        <div class="summary-card"><div class="summary-card-icon"><i class="bi bi-building"></i></div><div class="summary-card-info"><div class="sc-label">Department</div><div class="sc-value" id="sumDept">All Departments</div></div></div>
+        <div class="summary-card"><div class="summary-card-icon"><i class="bi bi-car-front"></i></div><div class="summary-card-info"><div class="sc-label">Vehicle Type</div><div class="sc-value" id="sumType">All Types</div></div></div>
+        <div class="summary-card"><div class="summary-card-icon"><i class="bi bi-door-open"></i></div><div class="summary-card-info"><div class="sc-label">Gate</div><div class="sc-value" id="sumGate">All Gates</div></div></div>
+        <div class="summary-card"><div class="summary-card-icon"><i class="bi bi-bar-chart-fill"></i></div><div class="summary-card-info"><div class="sc-label">Total Records</div><div class="sc-value" id="sumTotal">--</div></div></div>
+        <div class="summary-card"><div class="summary-card-icon"><i class="bi bi-clock"></i></div><div class="summary-card-info"><div class="sc-label">Generated</div><div class="sc-value" id="sumGenerated">--</div></div></div>
+      </div>
+    </div>
+
+    <!-- DOWNLOAD -->
+    <div class="download-section">
+      <h6><i class="bi bi-download"></i> Download Report</h6>
+      <p>Select filters above and click <strong>Apply Filters</strong> first, then download in your preferred format.</p>
+      <div class="download-cards">
+
+        <!-- PDF -->
+        <div class="download-card">
+          <div class="pdf-icon-big"><i class="bi bi-file-earmark-pdf-fill"></i><span>PDF</span></div>
+          <div class="download-card-info">
+            <h5>Download PDF Report</h5>
+            <p>Generate and download a printable PDF report with all filtered data.</p>
+            <ul class="feature-list">
+              <li><i class="bi bi-check-circle-fill"></i> Professional print-ready format</li>
+              <li><i class="bi bi-check-circle-fill"></i> Complete details with summary box</li>
+              <li><i class="bi bi-check-circle-fill"></i> Auto page numbers &amp; timestamps</li>
+              <li><i class="bi bi-check-circle-fill"></i> Color coded status (Inside / Exited)</li>
+            </ul>
+            <button class="btn-download-pdf" id="btnPdf" onclick="downloadReport('pdf')">
+              <i class="bi bi-file-earmark-pdf-fill"></i> Download PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- EXCEL -->
+        <div class="download-card">
+          <div class="excel-icon-big"><i class="bi bi-file-earmark-excel-fill"></i><span>XLSX</span></div>
+          <div class="download-card-info">
+            <h5>Download Excel Report</h5>
+            <p>Generate and download a formatted Excel spreadsheet with all filtered data.</p>
+            <ul class="feature-list">
+              <li><i class="bi bi-check-circle-fill"></i> Fully formatted with colors &amp; borders</li>
+              <li><i class="bi bi-check-circle-fill"></i> Frozen header row for easy scrolling</li>
+              <li><i class="bi bi-check-circle-fill"></i> Sortable &amp; filterable columns</li>
+              <li><i class="bi bi-check-circle-fill"></i> Summary row at bottom</li>
+            </ul>
+            <button class="btn-download-excel" id="btnExcel" onclick="downloadReport('excel')">
+              <i class="bi bi-file-earmark-excel-fill"></i> Download Excel
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- NOTE -->
+    <div class="note-bar">
+      <i class="bi bi-info-circle-fill"></i>
+      <span><strong>Note:</strong> Always click <strong>Apply Filters</strong> before downloading to ensure your report contains the correct data. Maximum <strong>1000 records</strong> per export. For larger exports, narrow down your date range or department filter.</span>
+    </div>
+
+  </div>
+  <div class="page-footer">© 2025 Vehicle Entry System. All Rights Reserved.</div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+
+  // ── Clock ──
+  function updateClock(){
+    const now=new Date();
+    document.getElementById('topDate').textContent=now.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+    let h=now.getHours(),m=now.getMinutes(),s=now.getSeconds(),ap=h>=12?'PM':'AM';
+    h=h%12||12;
+    document.getElementById('topTime').textContent=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+' '+ap;
+  }
+  updateClock(); setInterval(updateClock,1000);
+
+  // ── TOPBAR ──
+  const storedUser=localStorage.getItem('loggedInUser');
+  if(storedUser){
+    const u=JSON.parse(storedUser);
+    document.getElementById('topUserName').textContent=u.full_name||'Admin';
+    document.getElementById('adUserName').textContent=u.full_name||'Admin';
+    document.getElementById('adUserEmail').textContent=u.email||'';
+    document.getElementById('adUserRole').textContent=u.role||'Admin';
+    if(u.profile_image){ document.getElementById('topAvatarImg').src='http://127.0.0.1:5000/'+u.profile_image; document.getElementById('topAvatarImg').style.display='block'; document.getElementById('topAvatarIcon').style.display='none'; }
+  }
+
+  function logout(){ if(confirm('Are you sure you want to logout?')){ localStorage.removeItem('loggedInUser'); window.location.href='login.html'; } }
+  function toggleNotifDropdown(){ const dd=document.getElementById('notifDropdown'); dd.classList.toggle('open'); document.getElementById('adminDropdown').classList.remove('open'); if(dd.classList.contains('open')) loadTopbarNotifications(); }
+  function toggleAdminDropdown(){ document.getElementById('adminDropdown').classList.toggle('open'); document.getElementById('notifDropdown').classList.remove('open'); }
+  document.addEventListener('click',function(e){ if(!e.target.closest('.notif-dropdown-wrap')) document.getElementById('notifDropdown').classList.remove('open'); if(!e.target.closest('.admin-dropdown-wrap')) document.getElementById('adminDropdown').classList.remove('open'); });
+
+  function getNotifIcon(type){ const map={'Entry':'entry bi-box-arrow-in-right','Exit':'exit bi-box-arrow-right','Alert':'alert bi-exclamation-triangle-fill','Visitor':'visitor bi-person-fill','Info':'info bi-info-circle-fill'}; const parts=(map[type]||'default bi-bell-fill').split(' '); return `<div class="nd-icon ${parts[0]}"><i class="bi ${parts[1]}"></i></div>`; }
+
+  function loadTopbarNotifications(){
+    fetch('http://127.0.0.1:5000/api/notifications/topbar').then(r=>r.json()).then(function(data){
+      if(!data.success) return;
+      const count=data.unread_count;
+      const badge=document.getElementById('topbarUnreadBadge');
+      if(count>0){ badge.textContent=count>9?'9+':count; badge.style.display='flex'; } else { badge.style.display='none'; }
+      const sb=document.getElementById('sidebarNotifCount'); if(sb) sb.textContent=count;
+      const list=document.getElementById('ndList');
+      if(!data.notifications||data.notifications.length===0){ list.innerHTML='<div class="nd-empty">No notifications yet</div>'; return; }
+      let html='';
+      data.notifications.forEach(function(n){ const isUnread=n.status==='Unread'; html+=`<div class="nd-item ${isUnread?'unread':''}" onclick="markNotifRead(${n.notification_id})">${getNotifIcon(n.notification_type)}<div class="nd-content"><div class="nd-title">${n.title}</div><div class="nd-msg">${n.message}</div><div class="nd-time"><i class="bi bi-clock" style="font-size:10px;"></i> ${n.created_at}</div></div>${isUnread?'<div class="nd-dot"></div>':''}</div>`; });
+      list.innerHTML=html;
+    }).catch(function(){ document.getElementById('ndList').innerHTML='<div class="nd-empty">Cannot connect to server</div>'; });
+  }
+  function markNotifRead(id){ fetch(`http://127.0.0.1:5000/api/notifications/${id}/read`,{method:'PATCH'}).then(r=>r.json()).then(function(){ loadTopbarNotifications(); }); }
+  function markAllReadTopbar(){ fetch('http://127.0.0.1:5000/api/notifications/read-all',{method:'PATCH'}).then(r=>r.json()).then(function(){ loadTopbarNotifications(); }); }
+  loadTopbarNotifications(); setInterval(loadTopbarNotifications,30000);
+
+  // ── TOAST ──
+  function showToast(msg, type='success', duration=3000){
+    const iconMap={ success:'bi-check-circle-fill', error:'bi-x-circle-fill', loading:'bi-hourglass-split' };
+    const wrap=document.getElementById('toastWrap');
+    const toast=document.createElement('div');
+    toast.className=`toast-item toast-${type}`;
+    toast.innerHTML=`<i class="bi ${iconMap[type]||'bi-info-circle-fill'}"></i><span>${msg}</span>`;
+    wrap.appendChild(toast);
+    if(duration>0) setTimeout(function(){ toast.style.opacity='0'; toast.style.transform='translateY(10px)'; toast.style.transition='all 0.3s'; setTimeout(function(){ toast.remove(); },300); }, duration);
+    return toast;
+  }
+
+  // ── Load real departments ──
+  fetch('http://127.0.0.1:5000/api/departments').then(r=>r.json()).then(function(data){
+    if(data.success){
+      const sel=document.getElementById('deptFilter');
+      data.departments.forEach(function(d){ const opt=document.createElement('option'); opt.value=d.department_id; opt.textContent=d.department_name; sel.appendChild(opt); });
+    }
+  });
+
+  // ── Set default dates (last 7 days) ──
+  const today=new Date();
+  const weekAgo=new Date(); weekAgo.setDate(today.getDate()-7);
+  document.getElementById('toDate').value=today.toISOString().split('T')[0];
+  document.getElementById('fromDate').value=weekAgo.toISOString().split('T')[0];
+
+  function formatDate(val){
+    if(!val) return 'Not selected';
+    return new Date(val).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+  }
+
+  function onReportTypeChange(){
+    const rt=document.getElementById('reportType').value;
+    document.getElementById('reportType').classList.add('highlight');
+    updateSummary();
+  }
+
+  // ── UPDATE SUMMARY CARDS ──
+  function updateSummary(){
+    const fromVal=document.getElementById('fromDate').value;
+    const toVal  =document.getElementById('toDate').value;
+    const rt     =document.getElementById('reportType').value||'Not selected';
+    const deptSel=document.getElementById('deptFilter');
+    const deptTxt=deptSel.options[deptSel.selectedIndex]?.text||'All Departments';
+    const type   =document.getElementById('typeFilter').value||'All Types';
+    const gate   =document.getElementById('gateFilter').value||'All Gates';
+    document.getElementById('sumFromDate').textContent  =formatDate(fromVal);
+    document.getElementById('sumToDate').textContent    =formatDate(toVal);
+    document.getElementById('sumReportType').textContent=rt;
+    document.getElementById('sumDept').textContent      =deptTxt;
+    document.getElementById('sumType').textContent      =type;
+    document.getElementById('sumGate').textContent      =gate;
+    document.getElementById('sumGenerated').textContent =new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  }
+
+  // ── APPLY FILTERS (fetch count from API) ──
+  function applyFilters(){
+    const rt=document.getElementById('reportType').value;
+    if(!rt){ showToast('Please select a Report Type first.','error'); return; }
+    updateSummary();
+
+    // fetch count from entry-exit-records API
+    const fromDate =document.getElementById('fromDate').value;
+    const toDate   =document.getElementById('toDate').value;
+    const dept     =document.getElementById('deptFilter').value;
+    const vtype    =document.getElementById('typeFilter').value;
+    const status   =document.getElementById('recordType').value==='Entry Only'?'Inside':document.getElementById('recordType').value==='Exit Only'?'Exited':'';
+    let url=`http://127.0.0.1:5000/api/entry-exit-records?page=1`;
+    if(fromDate) url+=`&date_from=${fromDate}`;
+    if(toDate)   url+=`&date_to=${toDate}`;
+    if(dept)     url+=`&department_id=${dept}`;
+    if(vtype)    url+=`&vehicle_type=${encodeURIComponent(vtype)}`;
+    if(status)   url+=`&status=${encodeURIComponent(status)}`;
+
+    const loadToast=showToast('Fetching record count...','loading',0);
+
+    fetch(url).then(r=>r.json()).then(function(data){
+      loadToast.remove();
+      if(data.success){
+        const total  =data.total;
+        const inside =data.stats.inside_now;
+        const exited =total-inside;
+        document.getElementById('sumTotal').textContent=total+' records';
+        document.getElementById('badgeTotal').textContent=total;
+        document.getElementById('badgeInside').textContent=inside;
+        document.getElementById('badgeExited').textContent=exited;
+        document.getElementById('statBadges').style.setProperty('display','flex','important');
+        showToast(`Filters applied! Found ${total} records ready to export.`,'success');
+      }
+    }).catch(function(){
+      loadToast.remove();
+      document.getElementById('sumTotal').textContent='Ready to export';
+      showToast('Filters applied. Ready to download.','success');
+    });
+  }
+
+  // ── RESET ──
+  function resetFilters(){
+    document.getElementById('reportType').value='';
+    document.getElementById('reportType').classList.remove('highlight');
+    document.getElementById('fromDate').value=weekAgo.toISOString().split('T')[0];
+    document.getElementById('toDate').value=today.toISOString().split('T')[0];
+    document.getElementById('deptFilter').value='';
+    document.getElementById('typeFilter').value='';
+    document.getElementById('recordType').value='';
+    document.getElementById('ownerType').value='';
+    document.getElementById('gateFilter').value='';
+    if(document.getElementById('searchInput')) document.getElementById('searchInput').value='';
+    document.getElementById('statBadges').style.removeProperty('display');
+    document.getElementById('sumTotal').textContent='--';
+    updateSummary();
+    showToast('Filters reset successfully.','success',2000);
+  }
+
+  // ════════════════════════════════════════════
+  //  DOWNLOAD REPORT — PDF or EXCEL
+  // ════════════════════════════════════════════
+  function downloadReport(type){
+    const rt=document.getElementById('reportType').value;
+    if(!rt){ showToast('Please select a Report Type first.','error'); return; }
+
+    const fromDate =document.getElementById('fromDate').value;
+    const toDate   =document.getElementById('toDate').value;
+    const deptSel  =document.getElementById('deptFilter');
+    const dept     =deptSel.value;
+    const deptName =deptSel.options[deptSel.selectedIndex]?.text||'All Departments';
+    const vtype    =document.getElementById('typeFilter').value;
+    const recordType=document.getElementById('recordType').value;
+    const ownerType =document.getElementById('ownerType').value;
+    const gate      =document.getElementById('gateFilter').value||'All Gates';
+
+    // Build API URL
+    let url=`http://127.0.0.1:5000/api/export/${type}?`;
+    url+=`report_type=${encodeURIComponent(rt)}`;
+    url+=`&date_from=${fromDate}`;
+    url+=`&date_to=${toDate}`;
+    url+=`&department_id=${dept}`;
+    url+=`&department=${encodeURIComponent(deptName)}`;
+    url+=`&vehicle_type=${encodeURIComponent(vtype)}`;
+    url+=`&record_type=${encodeURIComponent(recordType)}`;
+    url+=`&owner_type=${encodeURIComponent(ownerType)}`;
+    url+=`&gate=${encodeURIComponent(gate)}`;
+
+    // Loading state
+    const btnId  = type==='pdf' ? 'btnPdf' : 'btnExcel';
+    const btn    = document.getElementById(btnId);
+    const origTxt= btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML= '<i class="bi bi-hourglass-split"></i> Generating...';
+
+    const label  = type==='pdf' ? 'PDF' : 'Excel';
+    const loadT  = showToast(`Generating ${label} report... Please wait.`,'loading',0);
+
+    // Use fetch to check if server responds, then trigger download
+    fetch(url)
+      .then(function(response){
+        if(!response.ok) return response.json().then(function(e){ throw new Error(e.message||'Export failed'); });
+        return response.blob();
+      })
+      .then(function(blob){
+        loadT.remove();
+        btn.disabled=false;
+        btn.innerHTML=origTxt;
+
+        // Create download link
+        const blobUrl=URL.createObjectURL(blob);
+        const link=document.createElement('a');
+        link.href=blobUrl;
+        const now=new Date();
+        const ts=now.getDate().toString().padStart(2,'0')+
+                 (now.getMonth()+1).toString().padStart(2,'0')+
+                 now.getFullYear()+'_'+
+                 now.getHours().toString().padStart(2,'0')+
+                 now.getMinutes().toString().padStart(2,'0');
+        link.download=`VehicleReport_${ts}.${type==='pdf'?'pdf':'xlsx'}`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(blobUrl);
+
+        showToast(`${label} report downloaded successfully!`,'success');
+      })
+      .catch(function(err){
+        loadT.remove();
+        btn.disabled=false;
+        btn.innerHTML=origTxt;
+        showToast('Error: '+(err.message||'Could not generate report. Make sure Flask is running.'),'error');
+      });
+  }
+
+  // Init
+  updateSummary();
+</script>
+</body>
+</html>

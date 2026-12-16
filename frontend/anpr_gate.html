@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>ANPR Live Gate — Vehicle Entry System</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:"Poppins",sans-serif;background:#0f1117;color:#fff;min-height:100vh;}
+    .header{background:#0d1b3e;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,0.08);}
+    .header-left{display:flex;align-items:center;gap:14px;}
+    .logo{width:44px;height:44px;background:rgba(59,130,246,0.2);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#3b82f6;}
+    .header-title h5{font-size:17px;font-weight:700;color:#fff;margin:0 0 2px;}
+    .header-title span{font-size:12px;color:rgba(255,255,255,0.5);}
+    .header-right{display:flex;align-items:center;gap:12px;}
+    .gate-sel{background:#1e293b;border:1.5px solid rgba(255,255,255,0.12);border-radius:10px;padding:8px 14px;color:#fff;font-family:"Poppins",sans-serif;font-size:13px;outline:none;}
+    .cam-sel{background:#1e293b;border:1.5px solid rgba(255,255,255,0.12);border-radius:10px;padding:8px 14px;color:#fff;font-family:"Poppins",sans-serif;font-size:13px;outline:none;}
+    .live-badge{display:flex;align-items:center;gap:6px;background:#064e3b;border:1px solid #065f46;border-radius:20px;padding:6px 14px;font-size:12.5px;font-weight:600;color:#34d399;}
+    .live-badge.offline{background:#1f1f1f;border-color:#374151;color:#6b7280;}
+    .dot{width:8px;height:8px;border-radius:50%;background:#34d399;animation:pulse 1.5s infinite;}
+    .dot.off{background:#6b7280;animation:none;}
+    @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+    .btn-ctrl{display:flex;align-items:center;gap:6px;border:none;border-radius:10px;padding:9px 18px;font-family:"Poppins",sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all 0.2s;}
+    .btn-start{background:#059669;color:#fff;}
+    .btn-start:hover{background:#047857;}
+    .btn-stop{background:#dc2626;color:#fff;}
+    .btn-stop:hover{background:#b91c1c;}
+    .btn-dash{background:rgba(255,255,255,0.08);color:#fff;border:1px solid rgba(255,255,255,0.15);}
+    .btn-dash:hover{background:rgba(255,255,255,0.15);}
+
+    .body{display:grid;grid-template-columns:1fr 420px;gap:0;height:calc(100vh - 70px);}
+
+    /* CAMERA FEED */
+    .cam-panel{background:#000;position:relative;overflow:hidden;}
+    .live-feed{width:100%;height:100%;object-fit:cover;display:block;}
+    .cam-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:rgba(0,0,0,0.7);}
+    .cam-overlay.hidden{display:none;}
+    .cam-overlay i{font-size:60px;color:#374151;}
+    .cam-overlay p{font-size:14px;color:#6b7280;}
+    .cam-status-bar{position:absolute;top:0;left:0;right:0;background:rgba(0,0,0,0.6);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;backdrop-filter:blur(4px);}
+    .cam-info{font-size:12.5px;color:#9ca3af;display:flex;align-items:center;gap:16px;}
+    .cam-fps{color:#22c55e;font-weight:700;}
+    .detection-flash{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 0.1s;}
+    .detection-flash.green{background:rgba(34,197,94,0.15);opacity:1;}
+    .detection-flash.red{background:rgba(239,68,68,0.2);opacity:1;}
+    .detection-flash.yellow{background:rgba(245,158,11,0.15);opacity:1;}
+
+    /* DETECTION PANEL */
+    .det-panel{background:#1a1f2e;border-left:1px solid rgba(255,255,255,0.07);display:flex;flex-direction:column;overflow:hidden;}
+    .det-header{padding:16px 20px;border-bottom:1px solid rgba(255,255,255,0.07);}
+    .det-header h6{font-size:15px;font-weight:700;color:#fff;margin:0 0 4px;}
+    .det-header span{font-size:12px;color:#4b5563;}
+
+    /* PLATE BOX */
+    .plate-box{margin:16px;background:#0d1b3e;border:2px solid rgba(59,130,246,0.2);border-radius:16px;padding:20px;text-align:center;min-height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:all 0.3s;}
+    .plate-box.entry-detected{border-color:rgba(34,197,94,0.5);background:rgba(34,197,94,0.05);}
+    .plate-box.exit-detected{border-color:rgba(239,68,68,0.4);background:rgba(239,68,68,0.05);}
+    .plate-box.blacklist-detected{border-color:rgba(239,68,68,0.7);background:rgba(239,68,68,0.1);}
+    .plate-box.visitor-detected{border-color:rgba(245,158,11,0.5);background:rgba(245,158,11,0.05);}
+    .pb-label{font-size:11px;color:#4b5563;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;}
+    .pb-plate{font-size:34px;font-weight:800;letter-spacing:6px;font-family:'Courier New',monospace;color:#fff;text-shadow:0 0 20px rgba(59,130,246,0.4);margin-bottom:6px;}
+    .pb-plate.green{color:#34d399;text-shadow:0 0 20px rgba(34,197,94,0.5);}
+    .pb-plate.red{color:#f87171;text-shadow:0 0 20px rgba(239,68,68,0.5);}
+    .pb-plate.yellow{color:#fbbf24;text-shadow:0 0 20px rgba(245,158,11,0.4);}
+    .pb-conf{font-size:12.5px;color:#6b7280;}
+    .pb-conf span{color:#22c55e;font-weight:700;}
+    .pb-idle{font-size:13px;color:#374151;}
+
+    /* EVENT CARD */
+    .event-card{margin:0 16px 16px;border-radius:14px;padding:16px;display:none;}
+    .event-card.show{display:block;animation:fadeIn 0.3s ease;}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+    .event-card.green{background:rgba(5,150,105,0.12);border:1.5px solid rgba(5,150,105,0.3);}
+    .event-card.red{background:rgba(239,68,68,0.12);border:1.5px solid rgba(239,68,68,0.35);}
+    .event-card.yellow{background:rgba(245,158,11,0.12);border:1.5px solid rgba(245,158,11,0.3);}
+    .event-card.orange{background:rgba(249,115,22,0.12);border:1.5px solid rgba(249,115,22,0.3);}
+    .ev-title{font-size:14px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:7px;}
+    .event-card.green .ev-title{color:#34d399;}
+    .event-card.red .ev-title{color:#f87171;}
+    .event-card.yellow .ev-title{color:#fbbf24;}
+    .event-card.orange .ev-title{color:#fb923c;}
+    .ev-row{display:flex;gap:6px;margin-bottom:5px;font-size:12.5px;}
+    .ev-lbl{color:#6b7280;min-width:90px;font-weight:600;}
+    .ev-val{color:#e5e7eb;}
+
+    /* CAPTURED IMAGE */
+    .captured-img-wrap{margin:0 16px 16px;border-radius:12px;overflow:hidden;display:none;position:relative;}
+    .captured-img-wrap.show{display:block;}
+    .captured-img-wrap img{width:100%;border-radius:12px;display:block;}
+    .cap-label{position:absolute;top:8px;left:8px;background:rgba(0,0,0,0.7);color:#fff;font-size:11px;font-weight:700;padding:4px 10px;border-radius:8px;backdrop-filter:blur(4px);}
+
+    /* LOGS */
+    .logs-section{flex:1;overflow-y:auto;padding:0 16px 16px;}
+    .logs-title{font-size:12px;font-weight:700;color:#4b5563;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;}
+    .log-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#0d1b3e;border-radius:10px;margin-bottom:6px;border:1px solid rgba(255,255,255,0.05);}
+    .log-badge{font-size:10px;font-weight:700;padding:3px 8px;border-radius:6px;flex-shrink:0;}
+    .lb-entry{background:#064e3b;color:#34d399;}
+    .lb-exit{background:#4c0519;color:#fb7185;}
+    .lb-visitor{background:#78350f;color:#fbbf24;}
+    .lb-blacklist{background:#450a0a;color:#f87171;}
+    .log-plate{font-family:'Courier New',monospace;font-size:13px;font-weight:700;color:#e5e7eb;min-width:100px;}
+    .log-owner{font-size:12px;color:#6b7280;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .log-time{font-size:11px;color:#374151;flex-shrink:0;}
+    .no-logs{font-size:13px;color:#374151;text-align:center;padding:20px 0;}
+
+    /* MANUAL SCAN */
+    .manual-section{padding:14px 16px;border-top:1px solid rgba(255,255,255,0.07);}
+    .manual-title{font-size:12px;font-weight:700;color:#4b5563;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;}
+    .manual-row{display:flex;gap:8px;}
+    .manual-input{flex:1;background:#0d1b3e;border:1.5px solid rgba(255,255,255,0.1);border-radius:10px;padding:0 14px;height:42px;color:#fff;font-family:'Courier New',monospace;font-size:15px;font-weight:700;letter-spacing:3px;outline:none;text-transform:uppercase;}
+    .manual-input:focus{border-color:#3b82f6;}
+    .btn-manual{background:#2563eb;border:none;border-radius:10px;color:#fff;padding:0 14px;height:42px;font-family:"Poppins",sans-serif;font-size:13px;font-weight:700;cursor:pointer;}
+    .btn-manual:hover{background:#1d4ed8;}
+
+    @media(max-width:900px){.body{grid-template-columns:1fr;grid-template-rows:50vh 1fr;}}
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <div class="logo"><i class="bi bi-camera-video-fill"></i></div>
+    <div class="header-title">
+      <h5>ANPR Live Gate Control</h5>
+      <span>Automatic Number Plate Recognition — Live Camera</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <select class="cam-sel" id="camIndex">
+  <option value="0">Camera 0 (Laptop Webcam)</option>
+  <option value="1" selected>Camera 1 (USB Camera)</option>
+  <option value="2">Camera 2</option>
+</select>
+    <select class="gate-sel" id="gateSelect">
+      <option value="Main Gate">Main Gate</option>
+      <option value="Exit Gate">Exit Gate</option>
+      <option value="Side Gate">Side Gate</option>
+    </select>
+    <div class="live-badge offline" id="liveBadge"><div class="dot off" id="liveDot"></div><span id="liveLabel">OFFLINE</span></div>
+    <button class="btn-ctrl btn-start" id="btnStart" onclick="startCamera()"><i class="bi bi-play-fill"></i> Start Camera</button>
+    <button class="btn-ctrl btn-stop" id="btnStop" onclick="stopCamera()" style="display:none;"><i class="bi bi-stop-fill"></i> Stop Camera</button>
+    <a href="dashboard.html" class="btn-ctrl btn-dash"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+  </div>
+</div>
+
+<div class="body">
+
+  <!-- CAMERA FEED -->
+  <div class="cam-panel">
+    <div class="cam-overlay" id="camOverlay">
+      <i class="bi bi-camera-video-off"></i>
+      <p>Camera not started. Click "Start Camera" to begin.</p>
+    </div>
+    <img class="live-feed" id="liveFeed" src="" alt="Live Feed" style="display:none;" onerror="feedError()"/>
+    <div class="detection-flash" id="detFlash"></div>
+    <div class="cam-status-bar">
+      <div class="cam-info">
+        <span><i class="bi bi-camera-video" style="color:#3b82f6;"></i> <span id="camStatusText">Not started</span></span>
+        <span class="cam-fps" id="camFps"></span>
+        <span id="camGateDisplay"></span>
+      </div>
+      <div class="cam-info">
+        <span id="camClock" style="color:#fff;"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- DETECTION PANEL -->
+  <div class="det-panel">
+    <div class="det-header">
+      <h6>Detection Results</h6>
+      <span id="lastDetTime">Waiting for vehicle...</span>
+    </div>
+
+    <!-- PLATE DISPLAY -->
+    <div class="plate-box" id="plateBox">
+      <div class="pb-label">Detected Plate Number</div>
+      <div class="pb-idle"><i class="bi bi-upc-scan" style="font-size:28px;color:#1e3a5f;display:block;margin-bottom:8px;"></i>Scanning for vehicles...</div>
+    </div>
+
+    <!-- EVENT RESULT CARD -->
+    <div class="event-card" id="eventCard"></div>
+
+    <!-- CAPTURED IMAGE with timestamp -->
+    <div class="captured-img-wrap" id="capturedWrap">
+      <img id="capturedImg" src="" alt="Captured"/>
+      <div class="cap-label" id="capLabel">Entry Image</div>
+    </div>
+
+    <!-- MANUAL SCAN -->
+    <div class="manual-section">
+      <div class="manual-title">Manual Plate Entry</div>
+      <div class="manual-row">
+        <input type="text" class="manual-input" id="manualPlate" placeholder="MH12AB1234" maxlength="11" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')"/>
+        <button class="btn-manual" onclick="manualProcess()"><i class="bi bi-send"></i></button>
+      </div>
+    </div>
+
+    <!-- RECENT EVENTS LOG -->
+    <div class="logs-section">
+      <div class="logs-title">Recent Detections</div>
+      <div id="recentLogs"><div class="no-logs">No detections yet</div></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const API     = 'http://127.0.0.1:5000';
+let polling   = null;
+let recentLog = [];
+let lastEventTimestamp = null;
+
+// ── Clock ──
+function updateClock(){
+  const now=new Date();
+  let h=now.getHours(),m=now.getMinutes(),s=now.getSeconds(),ap=h>=12?'PM':'AM';
+  h=h%12||12;
+  document.getElementById('camClock').textContent =
+    String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+' '+ap;
+}
+updateClock(); setInterval(updateClock,1000);
+
+// ════════════════════════════════════════════
+//  START / STOP CAMERA
+// ════════════════════════════════════════════
+function startCamera(){
+  const idx  = document.getElementById('camIndex').value;
+  const gate = document.getElementById('gateSelect').value;
+
+  fetch(`${API}/api/camera/start`, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ camera_index: parseInt(idx), gate: gate })
+  })
+  .then(r => r.json())
+  .then(function(data){
+    // Show live feed
+    document.getElementById('liveFeed').src = `${API}/api/camera/live-feed`;
+    document.getElementById('liveFeed').style.display = 'block';
+    document.getElementById('camOverlay').classList.add('hidden');
+
+    // Update UI
+    document.getElementById('liveBadge').className  = 'live-badge';
+    document.getElementById('liveDot').className    = 'dot';
+    document.getElementById('liveLabel').textContent = 'LIVE';
+    document.getElementById('btnStart').style.display = 'none';
+    document.getElementById('btnStop').style.display  = 'flex';
+    document.getElementById('camStatusText').textContent = 'Running';
+    document.getElementById('camGateDisplay').textContent = '📍 ' + gate;
+
+    // Start polling for events
+    startPolling();
+  })
+  .catch(function(err){ alert('Cannot connect to server: ' + err); });
+}
+
+function stopCamera(){
+  fetch(`${API}/api/camera/stop`, { method:'POST' })
+  .then(r => r.json())
+  .then(function(){
+    document.getElementById('liveFeed').style.display  = 'none';
+    document.getElementById('liveFeed').src            = '';
+    document.getElementById('camOverlay').classList.remove('hidden');
+    document.getElementById('liveBadge').className     = 'live-badge offline';
+    document.getElementById('liveDot').className       = 'dot off';
+    document.getElementById('liveLabel').textContent   = 'OFFLINE';
+    document.getElementById('btnStart').style.display  = 'flex';
+    document.getElementById('btnStop').style.display   = 'none';
+    document.getElementById('camStatusText').textContent = 'Stopped';
+    stopPolling();
+  });
+}
+
+function feedError(){
+  document.getElementById('camStatusText').textContent = 'Feed error — retrying...';
+}
+
+// ════════════════════════════════════════════
+//  POLL FOR DETECTION EVENTS
+// ════════════════════════════════════════════
+function startPolling(){
+  polling = setInterval(function(){
+    fetch(`${API}/api/camera/latest-event`)
+    .then(r => r.json())
+    .then(function(data){
+      // Update FPS
+      fetch(`${API}/api/camera/status`).then(r=>r.json()).then(function(s){
+        if(s.fps) document.getElementById('camFps').textContent = 'FPS: ' + s.fps;
+      }).catch(()=>{});
+
+      if(!data.event) return;
+      const ev = data.event;
+
+      // Only process new events (avoid reprocessing same event)
+      const evId = ev.timestamp + ev.plate;
+      if(evId === lastEventTimestamp) return;
+      lastEventTimestamp = evId;
+
+      displayEvent(ev);
+    })
+    .catch(function(){});
+  }, 1000);  // Poll every 1 second
+}
+
+function stopPolling(){
+  if(polling){ clearInterval(polling); polling = null; }
+}
+
+// ════════════════════════════════════════════
+//  DISPLAY DETECTION EVENT
+// ════════════════════════════════════════════
+function displayEvent(ev){
+  const color = ev.color || 'green';
+
+  // ── Update plate box ──
+  const pb     = document.getElementById('plateBox');
+  const clsMap = {
+    'ENTRY':          'entry-detected',
+    'VISITOR_ENTRY':  'visitor-detected',
+    'EXIT':           'exit-detected',
+    'BLACKLISTED':    'blacklist-detected',
+  };
+  const textColor = { green:'green', orange:'green', yellow:'yellow', red:'red' };
+  pb.className    = 'plate-box ' + (clsMap[ev.type] || '');
+  pb.innerHTML    = `
+    <div class="pb-label">Detected Plate</div>
+    <div class="pb-plate ${textColor[color]||''}">${ev.plate||'--'}</div>
+    <div class="pb-conf">Confidence: <span>${Math.round((ev.confidence||0)*100)}%</span></div>`;
+
+  // ── Flash effect on camera panel ──
+  const flash = document.getElementById('detFlash');
+  flash.className = 'detection-flash ' + color;
+  setTimeout(function(){ flash.className = 'detection-flash'; }, 600);
+
+  // ── Event card ──
+  const ec   = document.getElementById('eventCard');
+  const icon = { green:'check-circle-fill', orange:'box-arrow-right', yellow:'exclamation-triangle-fill', red:'x-octagon-fill' };
+  let   rows = '';
+
+  if(ev.type === 'ENTRY' || ev.type === 'VISITOR_ENTRY'){
+    rows = `
+      <div class="ev-row"><span class="ev-lbl">Owner:</span><span class="ev-val">${ev.owner||'-'}</span></div>
+      <div class="ev-row"><span class="ev-lbl">Role:</span><span class="ev-val">${ev.role||'-'}</span></div>
+      <div class="ev-row"><span class="ev-lbl">Vehicle Type:</span><span class="ev-val">${ev.vehicle_type||'-'}</span></div>
+      <div class="ev-row"><span class="ev-lbl">Department:</span><span class="ev-val">${ev.department||'-'}</span></div>
+      <div class="ev-row"><span class="ev-lbl">Timestamp:</span><span class="ev-val">${ev.timestamp||'-'}</span></div>
+      <div class="ev-row"><span class="ev-lbl">Log ID:</span><span class="ev-val">#${ev.log_id||'-'}</span></div>`;
+  } else if(ev.type === 'EXIT'){
+    rows = `
+      <div class="ev-row"><span class="ev-lbl">Owner:</span><span class="ev-val">${ev.owner||'-'}</span></div>
+      <div class="ev-row"><span class="ev-lbl">Entry:</span><span class="ev-val">${ev.entry_time||'-'}</span></div>
+      <div class="ev-row"><span class="ev-lbl">Exit:</span><span class="ev-val">${ev.exit_time||'-'}</span></div>
+      <div class="ev-row"><span class="ev-lbl">Duration:</span><span class="ev-val"><strong>${ev.duration||'-'}</strong></span></div>
+      <div class="ev-row"><span class="ev-lbl">Log ID:</span><span class="ev-val">#${ev.log_id||'-'}</span></div>`;
+  } else if(ev.type === 'BLACKLISTED'){
+    rows = `
+      <div class="ev-row"><span class="ev-lbl">Owner:</span><span class="ev-val">${ev.owner||'-'}</span></div>
+      <div class="ev-row"><span class="ev-lbl">Action:</span><span class="ev-val" style="color:#f87171;font-weight:700;">ENTRY DENIED</span></div>
+      <div class="ev-row"><span class="ev-lbl">Timestamp:</span><span class="ev-val">${ev.timestamp||'-'}</span></div>`;
+  } else {
+    rows = `<div class="ev-row"><span class="ev-val">${ev.message||''}</span></div>`;
+  }
+
+  const typeLabel = {
+    'ENTRY':'✅ Entry Logged', 'VISITOR_ENTRY':'⚠️ Visitor Entry',
+    'EXIT':'🔴 Exit Logged', 'BLACKLISTED':'🚨 BLACKLISTED — DENIED'
+  };
+  ec.className = `event-card show ${color}`;
+  ec.innerHTML = `
+    <div class="ev-title"><i class="bi bi-${icon[color]||'info-circle-fill'}"></i>${typeLabel[ev.type]||ev.type}</div>
+    ${rows}`;
+
+  // ── Show captured image ──
+  if(ev.image_path){
+    const wrap = document.getElementById('capturedWrap');
+    document.getElementById('capturedImg').src = `${API}/${ev.image_path}`;
+    document.getElementById('capLabel').textContent = ev.type === 'EXIT' ? 'Exit Image' : 'Entry Image';
+    wrap.classList.add('show');
+  }
+
+  // ── Update recent log ──
+  document.getElementById('lastDetTime').textContent = ev.timestamp || '';
+  const badgeClass = {
+    'ENTRY':'lb-entry','EXIT':'lb-exit','VISITOR_ENTRY':'lb-visitor','BLACKLISTED':'lb-blacklist'
+  };
+  const badgeText = {'ENTRY':'ENTRY','EXIT':'EXIT','VISITOR_ENTRY':'VISITOR','BLACKLISTED':'BLOCK'};
+  recentLog.unshift({
+    type:       ev.type,
+    plate:      ev.plate,
+    owner:      ev.owner || 'Unknown',
+    time:       (ev.timestamp||'').split(' ').slice(2).join(' ') || '',
+    badgeClass: badgeClass[ev.type] || 'lb-entry',
+    badgeText:  badgeText[ev.type]  || 'EVENT'
+  });
+  if(recentLog.length > 20) recentLog.pop();
+  renderRecentLog();
+}
+
+function renderRecentLog(){
+  const el = document.getElementById('recentLogs');
+  if(recentLog.length === 0){ el.innerHTML = '<div class="no-logs">No detections yet</div>'; return; }
+  el.innerHTML = recentLog.map(function(r){
+    return `<div class="log-item">
+      <span class="log-badge ${r.badgeClass}">${r.badgeText}</span>
+      <span class="log-plate">${r.plate}</span>
+      <span class="log-owner">${r.owner}</span>
+      <span class="log-time">${r.time}</span>
+    </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════
+//  MANUAL PLATE PROCESS
+// ════════════════════════════════════════════
+function manualProcess(){
+  const plate = document.getElementById('manualPlate').value.trim().toUpperCase();
+  if(!plate || plate.length < 6){ alert('Enter a valid plate number (min 6 characters)'); return; }
+
+  const gate = document.getElementById('gateSelect').value;
+
+  // Determine entry or exit by checking vehicle status
+  fetch(`${API}/api/anpr/status/${plate}`)
+  .then(r => r.json())
+  .then(function(data){
+    const action = (data.status === 'Inside') ? 'manual-exit' : 'manual-entry';
+    return fetch(`${API}/api/anpr/${action}`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ plate_number: plate, gate: gate })
+    });
+  })
+  .then(r => r.json())
+  .then(function(data){
+    if(data.event) displayEvent(data.event);
+    else if(data.success === false) alert(data.message || 'Error processing plate');
+    document.getElementById('manualPlate').value = '';
+  })
+  .catch(function(err){ alert('Error: ' + err); });
+}
+
+document.getElementById('manualPlate').addEventListener('keydown', function(e){
+  if(e.key === 'Enter') manualProcess();
+});
+</script>
+</body>
+</html>

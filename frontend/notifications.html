@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Notifications - Vehicle Entry System</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:"Poppins",sans-serif; background:#f5f7fb; overflow-x:hidden; }
+    .sidebar { width:230px; min-height:100vh; background:#0d1b3e; position:fixed; top:0; left:0; display:flex; flex-direction:column; z-index:100; }
+    .sb-brand { padding:20px 20px 16px; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; gap:12px; }
+    .sb-brand-icon { width:44px; height:44px; background:rgba(255,255,255,0.1); border-radius:12px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .sb-brand-icon svg { width:26px; height:26px; }
+    .sb-brand-text h6 { color:#fff; font-size:13px; font-weight:700; margin:0 0 2px; line-height:1.2; }
+    .sb-brand-text span { color:rgba(255,255,255,0.5); font-size:10.5px; }
+    .sb-nav { padding:16px 12px; flex:1; }
+    .sb-nav a { display:flex; align-items:center; gap:12px; padding:11px 14px; border-radius:10px; color:rgba(255,255,255,0.65); font-size:13.5px; font-weight:500; text-decoration:none; margin-bottom:2px; transition:all 0.2s; }
+    .sb-nav a:hover { background:rgba(255,255,255,0.08); color:#fff; }
+    .sb-nav a.active { background:#2563eb; color:#fff; font-weight:600; }
+    .sb-nav a i { font-size:17px; width:20px; text-align:center; }
+    .sb-notif-count { background:#ef4444; color:#fff; font-size:10px; font-weight:700; border-radius:20px; padding:1px 6px; margin-left:auto; }
+    .sb-footer { padding:20px; border-top:1px solid rgba(255,255,255,0.08); text-align:center; }
+    .sb-footer-icon { width:56px; height:56px; margin:0 auto 10px; background:rgba(255,255,255,0.08); border-radius:50%; display:flex; align-items:center; justify-content:center; }
+    .sb-footer-icon svg { width:32px; height:32px; }
+    .sb-footer h6 { color:#fff; font-size:13px; font-weight:700; margin-bottom:2px; }
+    .sb-footer span { color:rgba(255,255,255,0.5); font-size:11px; }
+    .main-content { margin-left:230px; min-height:100vh; display:flex; flex-direction:column; }
+
+    /* TOPBAR */
+    .topbar { background:#fff; border-bottom:1px solid #e9ecef; padding:0 28px; height:68px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:99; }
+    .topbar-left { display:flex; align-items:center; gap:16px; }
+    .hamburger { background:none; border:none; cursor:pointer; font-size:20px; color:#6b7280; padding:0; }
+    .topbar-title h5 { font-size:17px; font-weight:700; color:#111827; margin:0 0 2px; }
+    .topbar-title span { font-size:12px; color:#9ca3af; }
+    .topbar-right { display:flex; align-items:center; gap:14px; }
+    .topbar-date,.topbar-time { display:flex; align-items:center; gap:6px; font-size:13px; color:#374151; font-weight:500; }
+    .topbar-date i,.topbar-time i { color:#6b7280; font-size:15px; }
+    /* NOTIFICATION DROPDOWN */
+    .notif-dropdown-wrap { position:relative; }
+    .notif-btn { position:relative; background:none; border:none; cursor:pointer; font-size:20px; color:#6b7280; padding:4px; display:flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:10px; transition:background 0.2s; }
+    .notif-btn:hover { background:#f3f4f6; }
+    .notif-badge { position:absolute; top:-2px; right:-2px; min-width:18px; height:18px; border-radius:50%; background:#ef4444; color:#fff; font-size:10px; font-weight:700; display:none; align-items:center; justify-content:center; border:2px solid #fff; padding:0 3px; }
+    .notif-dropdown { display:none; position:absolute; top:calc(100% + 10px); right:0; width:360px; background:#fff; border-radius:16px; box-shadow:0 8px 32px rgba(0,0,0,0.15); z-index:9999; border:1px solid #e9ecef; overflow:hidden; }
+    .notif-dropdown.open { display:block; animation:fadeDown 0.2s ease; }
+    @keyframes fadeDown { from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:translateY(0);} }
+    .nd-header { padding:14px 18px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #f3f4f6; }
+    .nd-header h6 { font-size:14px; font-weight:700; color:#111827; margin:0; }
+    .nd-mark-all { font-size:12px; color:#2563eb; font-weight:600; border:none; background:none; cursor:pointer; padding:0; }
+    .nd-mark-all:hover { text-decoration:underline; }
+    .nd-item { display:flex; align-items:flex-start; gap:12px; padding:12px 18px; border-bottom:1px solid #f9fafb; cursor:pointer; transition:background 0.15s; }
+    .nd-item:hover { background:#f8faff; }
+    .nd-item.unread { background:#f0f6ff; }
+    .nd-item:last-child { border-bottom:none; }
+    .nd-icon { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; }
+    .nd-icon.entry{background:#dbeafe;color:#2563eb;} .nd-icon.exit{background:#f0fdf4;color:#16a34a;} .nd-icon.alert{background:#fef2f2;color:#ef4444;} .nd-icon.visitor{background:#fdf4ff;color:#9333ea;} .nd-icon.info{background:#fff7ed;color:#f97316;} .nd-icon.default{background:#f3f4f6;color:#6b7280;}
+    .nd-content { flex:1; min-width:0; }
+    .nd-title { font-size:13px; font-weight:700; color:#111827; margin-bottom:2px; }
+    .nd-msg   { font-size:12px; color:#6b7280; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .nd-time  { font-size:11px; color:#9ca3af; margin-top:3px; }
+    .nd-dot   { width:8px; height:8px; border-radius:50%; background:#2563eb; flex-shrink:0; margin-top:5px; }
+    .nd-footer { padding:12px 18px; text-align:center; border-top:1px solid #f3f4f6; }
+    .nd-footer a { font-size:13px; font-weight:600; color:#2563eb; text-decoration:none; }
+    .nd-footer a:hover { text-decoration:underline; }
+    .nd-empty { padding:24px 18px; text-align:center; color:#9ca3af; font-size:13px; }
+    /* ADMIN DROPDOWN */
+    .admin-dropdown-wrap { position:relative; }
+    .admin-btn { display:flex; align-items:center; gap:8px; background:none; border:none; cursor:pointer; font-size:13.5px; font-weight:600; color:#374151; padding:6px 10px; border-radius:10px; transition:background 0.2s; }
+    .admin-btn:hover { background:#f3f4f6; }
+    .admin-avatar { width:36px; height:36px; border-radius:50%; background:#e5e7eb; display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0; }
+    .admin-avatar img { width:100%; height:100%; object-fit:cover; }
+    .admin-dropdown { display:none; position:absolute; top:calc(100% + 10px); right:0; width:230px; background:#fff; border-radius:14px; box-shadow:0 8px 32px rgba(0,0,0,0.15); z-index:9999; border:1px solid #e9ecef; overflow:hidden; }
+    .admin-dropdown.open { display:block; animation:fadeDown 0.2s ease; }
+    .ad-user-info { padding:16px 16px 12px; border-bottom:1px solid #f3f4f6; }
+    .ad-user-name  { font-size:13.5px; font-weight:700; color:#111827; margin-bottom:2px; }
+    .ad-user-email { font-size:12px; color:#6b7280; word-break:break-all; }
+    .ad-user-role  { display:inline-block; margin-top:6px; font-size:11px; font-weight:600; padding:2px 10px; border-radius:20px; background:#eff6ff; color:#2563eb; }
+    .ad-menu-item { display:flex; align-items:center; gap:10px; padding:11px 16px; font-size:13.5px; color:#374151; font-weight:500; cursor:pointer; transition:background 0.15s; border:none; background:none; width:100%; text-align:left; text-decoration:none; }
+    .ad-menu-item:hover { background:#f9fafb; color:#111827; }
+    .ad-menu-item i { font-size:16px; color:#6b7280; width:18px; text-align:center; }
+    .ad-divider { border:none; border-top:1px solid #f3f4f6; margin:4px 0; }
+    .ad-logout { color:#ef4444 !important; } .ad-logout i { color:#ef4444 !important; } .ad-logout:hover { background:#fef2f2 !important; }
+
+    /* PAGE */
+    .page-body { padding:24px 28px; flex:1; }
+    .stat-row { display:flex; gap:14px; margin-bottom:20px; flex-wrap:wrap; }
+    .stat-card { background:#fff; border-radius:14px; box-shadow:0 1px 8px rgba(0,0,0,0.06); padding:18px 20px; display:flex; align-items:center; gap:14px; flex:1; min-width:150px; }
+    .stat-icon { width:52px; height:52px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:24px; color:#fff; flex-shrink:0; }
+    .stat-icon.blue{background:#3b82f6;} .stat-icon.green{background:#22c55e;} .stat-icon.orange{background:#f97316;} .stat-icon.red{background:#ef4444;} .stat-icon.purple{background:#a855f7;}
+    .stat-info .stat-label { font-size:12px; color:#6b7280; font-weight:500; margin-bottom:2px; }
+    .stat-info .stat-num   { font-size:26px; font-weight:800; color:#111827; line-height:1.1; }
+    .filter-section { background:#fff; border-radius:16px; box-shadow:0 1px 8px rgba(0,0,0,0.06); padding:20px 24px 16px; margin-bottom:20px; }
+    .filter-section h6 { font-size:15px; font-weight:700; color:#111827; margin:0 0 16px; }
+    .filter-row { display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; }
+    .filter-group { display:flex; flex-direction:column; gap:6px; flex:1; min-width:140px; }
+    .filter-group label { font-size:12px; font-weight:600; color:#374151; }
+    .search-wrap { position:relative; }
+    .search-wrap input { width:100%; height:42px; border:1.5px solid #e2e8f0; border-radius:10px; padding:0 40px 0 12px; font-family:"Poppins",sans-serif; font-size:13px; color:#374151; outline:none; transition:border-color 0.2s; background:#fff; }
+    .search-wrap input::placeholder { color:#c4cdd6; }
+    .search-wrap input:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.1); }
+    .search-wrap i { position:absolute; right:12px; top:50%; transform:translateY(-50%); color:#9ca3af; font-size:15px; }
+    .f-select { width:100%; height:42px; border:1.5px solid #e2e8f0; border-radius:10px; padding:0 32px 0 12px; font-family:"Poppins",sans-serif; font-size:13px; color:#374151; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E") no-repeat right 12px center; -webkit-appearance:none; appearance:none; outline:none; cursor:pointer; }
+    .f-select:focus { border-color:#2563eb; }
+    .date-wrap { position:relative; }
+    .date-wrap input { width:100%; height:42px; border:1.5px solid #e2e8f0; border-radius:10px; padding:0 32px 0 12px; font-family:"Poppins",sans-serif; font-size:13px; color:#374151; outline:none; background:#fff; cursor:pointer; transition:border-color 0.2s; }
+    .date-wrap input:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.1); }
+    .date-wrap i { position:absolute; right:10px; top:50%; transform:translateY(-50%); color:#9ca3af; font-size:14px; pointer-events:none; }
+    .filter-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:14px; }
+    .btn-reset-f { display:inline-flex; align-items:center; gap:6px; padding:0 18px; height:42px; background:#fff; border:1.5px solid #e2e8f0; border-radius:10px; font-family:"Poppins",sans-serif; font-size:13px; font-weight:600; color:#374151; cursor:pointer; }
+    .btn-reset-f:hover { background:#f9fafb; }
+    .btn-apply { display:inline-flex; align-items:center; gap:6px; padding:0 22px; height:42px; background:#2563eb; border:none; border-radius:10px; font-family:"Poppins",sans-serif; font-size:13px; font-weight:700; color:#fff; cursor:pointer; box-shadow:0 3px 10px rgba(37,99,235,0.3); }
+    .btn-apply:hover { background:#1d4ed8; }
+    .table-card { background:#fff; border-radius:16px; box-shadow:0 1px 8px rgba(0,0,0,0.06); overflow:hidden; }
+    .table-header { padding:16px 22px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #f3f4f6; flex-wrap:wrap; gap:10px; }
+    .table-header h6 { font-size:15px; font-weight:700; color:#111827; margin:0; }
+    .btn-mark-all { display:inline-flex; align-items:center; gap:6px; padding:0 16px; height:36px; background:#f0fdf4; color:#16a34a; border:1.5px solid #bbf7d0; border-radius:8px; font-family:"Poppins",sans-serif; font-size:12.5px; font-weight:600; cursor:pointer; transition:all 0.2s; }
+    .btn-mark-all:hover { background:#dcfce7; }
+    .notif-table { width:100%; border-collapse:collapse; }
+    .notif-table thead tr { background:#f9fafb; }
+    .notif-table th { font-size:12px; font-weight:600; color:#6b7280; padding:12px 16px; text-align:left; border-bottom:1px solid #f3f4f6; white-space:nowrap; }
+    .notif-table td { padding:14px 16px; border-bottom:1px solid #f9fafb; vertical-align:middle; font-size:13px; color:#374151; }
+    .notif-table tr:last-child td { border-bottom:none; }
+    .notif-table tr.unread-row td { background:#f8faff; }
+    .notif-table tr.unread-row:hover td { background:#f0f4ff; }
+    .notif-table tr:hover td { background:#fafbff; }
+    .notif-icon { width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:19px; flex-shrink:0; }
+    .ni-entry{background:#dbeafe;color:#2563eb;} .ni-exit{background:#f0fdf4;color:#16a34a;} .ni-alert{background:#fef2f2;color:#ef4444;} .ni-visitor{background:#fdf4ff;color:#9333ea;} .ni-info{background:#fff7ed;color:#f97316;} .ni-default{background:#f3f4f6;color:#6b7280;}
+    .notif-title { font-size:13.5px; font-weight:700; color:#111827; margin-bottom:3px; }
+    .notif-msg   { font-size:12.5px; color:#6b7280; line-height:1.5; }
+    .notif-link  { color:#2563eb; text-decoration:none; font-weight:600; }
+    .notif-link:hover { text-decoration:underline; }
+    .type-badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:11.5px; font-weight:600; }
+    .tb-entry{background:#dbeafe;color:#1d4ed8;} .tb-exit{background:#f0fdf4;color:#15803d;} .tb-alert{background:#fef2f2;color:#dc2626;} .tb-visitor{background:#fdf4ff;color:#7c3aed;} .tb-info{background:#fff7ed;color:#c2410c;} .tb-default{background:#f3f4f6;color:#6b7280;}
+    .pri-badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:11.5px; font-weight:600; }
+    .pb-high{background:#fef2f2;color:#dc2626;} .pb-medium{background:#fff7ed;color:#c2410c;} .pb-low{background:#f0fdf4;color:#15803d;}
+    .status-unread { display:inline-flex; align-items:center; gap:5px; padding:3px 12px; border-radius:20px; background:#dbeafe; color:#1d4ed8; font-size:12px; font-weight:600; }
+    .status-read   { display:inline-flex; align-items:center; gap:5px; padding:3px 12px; border-radius:20px; background:#f0fdf4; color:#16a34a; font-size:12px; font-weight:600; }
+    .sdot { width:6px; height:6px; border-radius:50%; background:currentColor; }
+    .action-wrap { display:flex; align-items:center; gap:6px; }
+    .btn-read { background:none; border:1.5px solid #e2e8f0; border-radius:8px; width:34px; height:34px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:#2563eb; font-size:15px; transition:all 0.2s; }
+    .btn-read:hover { background:#eff6ff; border-color:#93c5fd; }
+    .btn-del  { background:none; border:1.5px solid #e2e8f0; border-radius:8px; width:34px; height:34px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:#ef4444; font-size:15px; transition:all 0.2s; }
+    .btn-del:hover { background:#fef2f2; border-color:#fca5a5; }
+    .empty-row td { text-align:center; color:#9ca3af; padding:40px; font-size:13px; }
+    .pagination-wrap { padding:14px 20px; display:flex; align-items:center; justify-content:space-between; border-top:1px solid #f3f4f6; flex-wrap:wrap; gap:10px; }
+    .showing-text { font-size:13px; color:#6b7280; }
+    .pagination { display:flex; gap:5px; list-style:none; margin:0; padding:0; }
+    .page-btn { width:34px; height:34px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:600; cursor:pointer; border:1.5px solid #e2e8f0; background:#fff; color:#374151; transition:all 0.2s; text-decoration:none; }
+    .page-btn:hover { background:#f3f4f6; }
+    .page-btn.active { background:#2563eb; color:#fff; border-color:#2563eb; }
+    .page-btn.dots { border:none; background:none; cursor:default; color:#9ca3af; }
+    .page-footer { text-align:center; padding:16px; font-size:12.5px; color:#9ca3af; border-top:1px solid #e9ecef; background:#fff; }
+    @media(max-width:991.98px){ .sidebar{transform:translateX(-100%); transition:transform 0.3s;} .sidebar.open{transform:translateX(0);} .main-content{margin-left:0;} }
+  </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+  <div class="sb-brand">
+    <div class="sb-brand-icon">
+      <svg viewBox="0 0 32 32" fill="none"><path d="M16 3L4 8v10c0 7 5.5 13.5 12 15.5C22.5 31.5 28 25 28 18V8L16 3z" fill="rgba(59,130,246,0.3)" stroke="#3b82f6" stroke-width="1.5"/><rect x="7" y="16" width="18" height="9" rx="2.5" fill="white" opacity="0.9"/><path d="M9 16l2.5-5h9l2.5 5" fill="white" opacity="0.6"/><circle cx="11" cy="25" r="2.5" fill="#3b82f6"/><circle cx="21" cy="25" r="2.5" fill="#3b82f6"/></svg>
+    </div>
+    <div class="sb-brand-text"><h6>Vehicle Entry System</h6><span>ANPR Dashboard</span></div>
+  </div>
+  <nav class="sb-nav">
+    <a href="dashboard.html"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+    <a href="add_vehicle.html"><i class="bi bi-plus-circle"></i> Add Vehicle</a>
+    <a href="vehicles.html"><i class="bi bi-car-front"></i> Vehicles</a>
+    <a href="visitors.html"><i class="bi bi-people"></i> Visitors</a>
+    <a href="entry_exit_records.html"><i class="bi bi-arrow-left-right"></i> Entry / Exit Records</a>
+    <a href="reports.html"><i class="bi bi-file-earmark-bar-graph"></i> Reports</a>
+    <a href="analytics.html"><i class="bi bi-bar-chart-line"></i> Analytics</a>
+    <a href="blacklisted_vehicles.html"><i class="bi bi-shield-x"></i> Blacklisted Vehicles</a>
+    <a href="notifications.html" class="active"><i class="bi bi-bell"></i> Notifications <span class="sb-notif-count" id="sidebarNotifCount">0</span></a>
+    <a href="settings.html"><i class="bi bi-gear"></i> Settings</a>
+    <a href="users.html"><i class="bi bi-person-circle"></i> Users</a>
+    <a href="anpr_gate.html"><i class="bi bi-person-circle"></i> ANPR Gate</a>
+  </nav>
+  <div class="sb-footer">
+    <div class="sb-footer-icon">
+      <svg viewBox="0 0 40 40" fill="none"><path d="M20 4L6 10v12c0 8.5 6 16 14 18.5C28 38 34 30.5 34 22V10L20 4z" fill="rgba(59,130,246,0.2)" stroke="#3b82f6" stroke-width="1.5"/><rect x="9" y="21" width="22" height="11" rx="3" fill="#3b82f6" opacity="0.7"/><path d="M11 21l3.5-7h11l3.5 7" fill="#3b82f6" opacity="0.5"/><circle cx="14" cy="32" r="3" fill="white"/><circle cx="26" cy="32" r="3" fill="white"/></svg>
+    </div>
+    <h6>Your Company</h6><span>Smart &amp; Secure Campus</span>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="hamburger" onclick="document.getElementById('sidebar').classList.toggle('open')"><i class="bi bi-list"></i></button>
+      <div class="topbar-title"><h5>Notifications</h5><span>Dashboard &gt; Notifications</span></div>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-date"><i class="bi bi-calendar3"></i><span id="topDate"></span></div>
+      <div class="topbar-time"><i class="bi bi-clock"></i><span id="topTime"></span></div>
+
+      <!-- NOTIFICATION DROPDOWN -->
+      <div class="notif-dropdown-wrap">
+        <button class="notif-btn" onclick="toggleNotifDropdown()"><i class="bi bi-bell"></i><span class="notif-badge" id="topbarUnreadBadge">0</span></button>
+        <div class="notif-dropdown" id="notifDropdown">
+          <div class="nd-header"><h6>Notifications</h6><button class="nd-mark-all" onclick="markAllReadTopbar()">Mark all as read</button></div>
+          <div id="ndList"><div class="nd-empty">Loading...</div></div>
+          <div class="nd-footer"><a href="notifications.html">View All Notifications</a></div>
+        </div>
+      </div>
+
+      <!-- ADMIN DROPDOWN -->
+      <div class="admin-dropdown-wrap">
+        <button class="admin-btn" onclick="toggleAdminDropdown()">
+          <div class="admin-avatar"><i class="bi bi-person-fill" style="font-size:20px;color:#9ca3af;" id="topAvatarIcon"></i><img id="topAvatarImg" style="display:none;width:100%;height:100%;object-fit:cover;" src=""/></div>
+          <span id="topUserName">Admin</span><i class="bi bi-chevron-down" style="font-size:11px;"></i>
+        </button>
+        <div class="admin-dropdown" id="adminDropdown">
+          <div class="ad-user-info"><div class="ad-user-name" id="adUserName">Admin</div><div class="ad-user-email" id="adUserEmail">admin@yourcompany.com</div><span class="ad-user-role" id="adUserRole">Super Admin</span></div>
+          <a href="#" class="ad-menu-item"><i class="bi bi-person-circle"></i> My Profile</a>
+          <a href="settings.html" class="ad-menu-item"><i class="bi bi-gear"></i> Settings</a>
+          <a href="#" class="ad-menu-item"><i class="bi bi-question-circle"></i> Help &amp; Support</a>
+          <hr class="ad-divider"/>
+          <button class="ad-menu-item ad-logout" onclick="logout()"><i class="bi bi-box-arrow-right"></i> Logout</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-body">
+
+    <!-- STAT CARDS -->
+    <div class="stat-row">
+      <div class="stat-card"><div class="stat-icon blue"><i class="bi bi-bell-fill"></i></div><div class="stat-info"><div class="stat-label">Total Notifications</div><div class="stat-num" id="statTotal">--</div></div></div>
+      <div class="stat-card"><div class="stat-icon green"><i class="bi bi-envelope-fill"></i></div><div class="stat-info"><div class="stat-label">Unread</div><div class="stat-num" id="statUnread">--</div></div></div>
+      <div class="stat-card"><div class="stat-icon orange"><i class="bi bi-info-circle-fill"></i></div><div class="stat-info"><div class="stat-label">Informational</div><div class="stat-num" id="statInfo">--</div></div></div>
+      <div class="stat-card"><div class="stat-icon red"><i class="bi bi-exclamation-triangle-fill"></i></div><div class="stat-info"><div class="stat-label">Alerts</div><div class="stat-num" id="statAlerts">--</div></div></div>
+      <div class="stat-card"><div class="stat-icon purple"><i class="bi bi-archive-fill"></i></div><div class="stat-info"><div class="stat-label">Archived</div><div class="stat-num">0</div></div></div>
+    </div>
+
+    <!-- FILTER -->
+    <div class="filter-section">
+      <h6>Filter Notifications</h6>
+      <div class="filter-row">
+        <div class="filter-group"><label>Notification Type</label><select class="f-select" id="filterType"><option value="">All Types</option><option value="Entry">Entry</option><option value="Exit">Exit</option><option value="Alert">Alert</option><option value="Visitor">Visitor</option><option value="Info">Info</option></select></div>
+        <div class="filter-group"><label>Priority</label><select class="f-select" id="filterPriority"><option value="">All Priorities</option><option value="High">High</option><option value="Medium">Medium</option><option value="Low">Low</option></select></div>
+        <div class="filter-group"><label>From Date</label><div class="date-wrap"><input type="date" id="filterDateFrom"/><i class="bi bi-calendar3"></i></div></div>
+        <div class="filter-group"><label>To Date</label><div class="date-wrap"><input type="date" id="filterDateTo"/><i class="bi bi-calendar3"></i></div></div>
+        <div class="filter-group"><label>Status</label><select class="f-select" id="filterStatus"><option value="">All Status</option><option value="Unread">Unread</option><option value="Read">Read</option></select></div>
+        <div class="filter-group" style="flex:1.5;"><label>Search</label><div class="search-wrap"><input type="text" id="searchInput" placeholder="Search by title or message..."/><i class="bi bi-search"></i></div></div>
+      </div>
+      <div class="filter-actions">
+        <button class="btn-reset-f" onclick="resetFilters()"><i class="bi bi-arrow-counterclockwise"></i> Reset</button>
+        <button class="btn-apply" onclick="loadNotifications(1)"><i class="bi bi-funnel-fill"></i> Apply Filters</button>
+      </div>
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-card">
+      <div class="table-header">
+        <h6><i class="bi bi-bell-fill me-2 text-primary"></i>Notifications</h6>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <span style="font-size:13px;color:#6b7280;">Total: <strong id="totalCount">--</strong></span>
+          <button class="btn-mark-all" onclick="markAllRead()"><i class="bi bi-check-all"></i> Mark All as Read</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="notif-table">
+          <thead>
+            <tr><th>#</th><th>Title</th><th>Message</th><th>Type</th><th>Priority</th><th>Date &amp; Time</th><th>Status</th><th>Action</th></tr>
+          </thead>
+          <tbody id="notifTableBody"><tr class="empty-row"><td colspan="8">Loading notifications...</td></tr></tbody>
+        </table>
+      </div>
+      <div class="pagination-wrap">
+        <span class="showing-text" id="showingText">Showing 0 entries</span>
+        <ul class="pagination" id="paginationEl"></ul>
+      </div>
+    </div>
+
+  </div>
+  <div class="page-footer">© 2025 Vehicle Entry System. All Rights Reserved.</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  function updateClock(){
+    const now=new Date();
+    document.getElementById('topDate').textContent=now.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+    let h=now.getHours(),m=now.getMinutes(),s=now.getSeconds(),ap=h>=12?'PM':'AM';
+    h=h%12||12;
+    document.getElementById('topTime').textContent=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+' '+ap;
+  }
+  updateClock(); setInterval(updateClock,1000);
+
+  // TOPBAR
+  const storedUser=localStorage.getItem('loggedInUser');
+  if(storedUser){
+    const u=JSON.parse(storedUser);
+    document.getElementById('topUserName').textContent=u.full_name||'Admin';
+    document.getElementById('adUserName').textContent=u.full_name||'Admin';
+    document.getElementById('adUserEmail').textContent=u.email||'';
+    document.getElementById('adUserRole').textContent=u.role||'Admin';
+    if(u.profile_image){ document.getElementById('topAvatarImg').src='http://127.0.0.1:5000/'+u.profile_image; document.getElementById('topAvatarImg').style.display='block'; document.getElementById('topAvatarIcon').style.display='none'; }
+  }
+
+  function logout(){ if(confirm('Are you sure you want to logout?')){ localStorage.removeItem('loggedInUser'); window.location.href='login.html'; } }
+  function toggleNotifDropdown(){ const dd=document.getElementById('notifDropdown'); dd.classList.toggle('open'); document.getElementById('adminDropdown').classList.remove('open'); if(dd.classList.contains('open')) loadTopbarNotifications(); }
+  function toggleAdminDropdown(){ document.getElementById('adminDropdown').classList.toggle('open'); document.getElementById('notifDropdown').classList.remove('open'); }
+  document.addEventListener('click',function(e){ if(!e.target.closest('.notif-dropdown-wrap')) document.getElementById('notifDropdown').classList.remove('open'); if(!e.target.closest('.admin-dropdown-wrap')) document.getElementById('adminDropdown').classList.remove('open'); });
+
+  function getNotifIcon(type){ const map={'Entry':'entry bi-box-arrow-in-right','Exit':'exit bi-box-arrow-right','Alert':'alert bi-exclamation-triangle-fill','Visitor':'visitor bi-person-fill','Info':'info bi-info-circle-fill'}; const parts=(map[type]||'default bi-bell-fill').split(' '); return `<div class="nd-icon ${parts[0]}"><i class="bi ${parts[1]}"></i></div>`; }
+
+  function loadTopbarNotifications(){
+    fetch('http://127.0.0.1:5000/api/notifications/topbar').then(r=>r.json()).then(function(data){
+      if(!data.success) return;
+      const count=data.unread_count;
+      const badge=document.getElementById('topbarUnreadBadge');
+      if(count>0){ badge.textContent=count>9?'9+':count; badge.style.display='flex'; } else { badge.style.display='none'; }
+      const sb=document.getElementById('sidebarNotifCount'); if(sb) sb.textContent=count;
+      const list=document.getElementById('ndList');
+      if(!data.notifications||data.notifications.length===0){ list.innerHTML='<div class="nd-empty">No notifications yet</div>'; return; }
+      let html='';
+      data.notifications.forEach(function(n){ const isUnread=n.status==='Unread'; html+=`<div class="nd-item ${isUnread?'unread':''}" onclick="markNotifTopbar(${n.notification_id})">${getNotifIcon(n.notification_type)}<div class="nd-content"><div class="nd-title">${n.title}</div><div class="nd-msg">${n.message}</div><div class="nd-time"><i class="bi bi-clock" style="font-size:10px;"></i> ${n.created_at}</div></div>${isUnread?'<div class="nd-dot"></div>':''}</div>`; });
+      list.innerHTML=html;
+    }).catch(function(){ document.getElementById('ndList').innerHTML='<div class="nd-empty">Cannot connect to server</div>'; });
+  }
+  function markNotifTopbar(id){ fetch(`http://127.0.0.1:5000/api/notifications/${id}/read`,{method:'PATCH'}).then(r=>r.json()).then(function(){ loadTopbarNotifications(); loadNotifications(currentPage); }); }
+  function markAllReadTopbar(){ fetch('http://127.0.0.1:5000/api/notifications/read-all',{method:'PATCH'}).then(r=>r.json()).then(function(){ loadTopbarNotifications(); loadNotifications(currentPage); }); }
+  loadTopbarNotifications(); setInterval(loadTopbarNotifications,30000);
+
+  let currentPage=1;
+
+  function getIconClass(type){ const map={'Entry':'ni-entry bi-box-arrow-in-right','Exit':'ni-exit bi-box-arrow-right','Alert':'ni-alert bi-exclamation-triangle-fill','Visitor':'ni-visitor bi-person-fill','Info':'ni-info bi-info-circle-fill'}; return map[type]||'ni-default bi-bell-fill'; }
+  function getNotifIconBox(type){ const parts=getIconClass(type).split(' '); return `<div class="notif-icon ${parts[0]}"><i class="bi ${parts[1]}"></i></div>`; }
+  function getTypeBadge(type){ const map={'Entry':'tb-entry','Exit':'tb-exit','Alert':'tb-alert','Visitor':'tb-visitor','Info':'tb-info'}; return `<span class="type-badge ${map[type]||'tb-default'}">${type||'Other'}</span>`; }
+  function getPriBadge(priority){ const map={'High':'pb-high','Medium':'pb-medium','Low':'pb-low'}; return `<span class="pri-badge ${map[priority]||'pb-low'}">${priority||'Low'}</span>`; }
+
+  function loadNotifications(page){
+    currentPage=page||1;
+    const ntype   =document.getElementById('filterType').value;
+    const priority=document.getElementById('filterPriority').value;
+    const status  =document.getElementById('filterStatus').value;
+    const search  =document.getElementById('searchInput').value.trim();
+    let url=`http://127.0.0.1:5000/api/notifications?page=${currentPage}`;
+    if(ntype)    url+=`&type=${encodeURIComponent(ntype)}`;
+    if(priority) url+=`&priority=${encodeURIComponent(priority)}`;
+    if(status)   url+=`&status=${encodeURIComponent(status)}`;
+    if(search)   url+=`&search=${encodeURIComponent(search)}`;
+    document.getElementById('notifTableBody').innerHTML='<tr class="empty-row"><td colspan="8">Loading...</td></tr>';
+    fetch(url).then(r=>r.json()).then(function(data){
+      if(!data.success){ console.error(data.message); return; }
+      document.getElementById('statTotal').textContent  =data.stats.total;
+      document.getElementById('statUnread').textContent =data.stats.unread;
+      document.getElementById('statInfo').textContent   =data.stats.info;
+      document.getElementById('statAlerts').textContent =data.stats.alerts;
+      document.getElementById('totalCount').textContent =data.total;
+      // sync sidebar & topbar badge
+      const sb=document.getElementById('sidebarNotifCount'); if(sb) sb.textContent=data.stats.unread;
+      const badge=document.getElementById('topbarUnreadBadge');
+      if(data.stats.unread>0){ badge.textContent=data.stats.unread>9?'9+':data.stats.unread; badge.style.display='flex'; } else { badge.style.display='none'; }
+      const start=(currentPage-1)*data.per_page+1;
+      const end=Math.min(currentPage*data.per_page,data.total);
+      document.getElementById('showingText').textContent=data.total===0?'No notifications found':`Showing ${start} to ${end} of ${data.total} entries`;
+      const tbody=document.getElementById('notifTableBody'); tbody.innerHTML='';
+      if(data.notifications.length===0){ tbody.innerHTML='<tr class="empty-row"><td colspan="8">No notifications found.</td></tr>'; return; }
+      data.notifications.forEach(function(n,i){
+        const serial=(currentPage-1)*data.per_page+i+1;
+        const isUnread=n.status==='Unread';
+        const statusBadge=isUnread?`<span class="status-unread"><span class="sdot"></span> Unread</span>`:`<span class="status-read"><span class="sdot"></span> Read</span>`;
+        const dp=n.created_at?n.created_at.split(' '):[];
+        const dateStr=dp.slice(0,3).join(' '); const timeStr=dp.slice(3).join(' ');
+        const msgDisplay=n.message?n.message.replace(/([A-Z]{2}\d{2}[A-Z]{2}\d{4})/g,'<a class="notif-link" href="#">$1</a>'):'-';
+        const readBtn=isUnread?`<button class="btn-read" title="Mark as Read" onclick="markRead(${n.notification_id})"><i class="bi bi-check2"></i></button>`:`<button class="btn-read" title="Already Read" style="opacity:0.4;cursor:default;"><i class="bi bi-check2-all"></i></button>`;
+        tbody.insertAdjacentHTML('beforeend',`
+          <tr class="${isUnread?'unread-row':''}">
+            <td style="font-weight:600;color:#6b7280;">${serial}</td>
+            <td style="min-width:180px;"><div style="display:flex;align-items:center;gap:12px;">${getNotifIconBox(n.notification_type)}<div class="notif-title">${n.title||'-'}</div></div></td>
+            <td style="min-width:260px;max-width:320px;"><div class="notif-msg">${msgDisplay}</div></td>
+            <td>${getTypeBadge(n.notification_type)}</td>
+            <td>${getPriBadge(n.priority)}</td>
+            <td style="min-width:120px;"><div style="font-size:13px;font-weight:600;color:#111827;">${dateStr}</div><div style="font-size:12px;color:#6b7280;">${timeStr}</div></td>
+            <td>${statusBadge}</td>
+            <td><div class="action-wrap">${readBtn}<button class="btn-del" title="Delete" onclick="deleteNotif(${n.notification_id})"><i class="bi bi-trash-fill"></i></button></div></td>
+          </tr>`);
+      });
+      buildPagination(data.total_pages,currentPage);
+    }).catch(function(err){ console.error(err); document.getElementById('notifTableBody').innerHTML='<tr class="empty-row"><td colspan="8">Cannot connect to server.</td></tr>'; });
+  }
+
+  function buildPagination(totalPages,current){
+    const el=document.getElementById('paginationEl'); el.innerHTML='';
+    if(totalPages<=1) return;
+    el.insertAdjacentHTML('beforeend',`<li><a class="page-btn" href="#" onclick="event.preventDefault();if(${current}>1)loadNotifications(${current-1})"><i class="bi bi-chevron-left"></i></a></li>`);
+    for(let p=1;p<=totalPages;p++){ if(totalPages>7&&p>3&&p<totalPages-1&&Math.abs(p-current)>1){ if(p===4) el.insertAdjacentHTML('beforeend','<li><span class="page-btn dots">...</span></li>'); continue; } el.insertAdjacentHTML('beforeend',`<li><a class="page-btn ${p===current?'active':''}" href="#" onclick="event.preventDefault();loadNotifications(${p})">${p}</a></li>`); }
+    el.insertAdjacentHTML('beforeend',`<li><a class="page-btn" href="#" onclick="event.preventDefault();if(${current}<${totalPages})loadNotifications(${current+1})"><i class="bi bi-chevron-right"></i></a></li>`);
+  }
+
+  function resetFilters(){ ['filterType','filterPriority','filterStatus'].forEach(function(id){ document.getElementById(id).value=''; }); ['filterDateFrom','filterDateTo','searchInput'].forEach(function(id){ document.getElementById(id).value=''; }); loadNotifications(1); }
+
+  function markRead(id){
+    fetch(`http://127.0.0.1:5000/api/notifications/${id}/read`,{method:'PATCH'}).then(r=>r.json()).then(function(data){ if(data.success){ loadNotifications(currentPage); loadTopbarNotifications(); } });
+  }
+
+  function markAllRead(){
+    if(confirm('Mark all notifications as read?')){
+      fetch('http://127.0.0.1:5000/api/notifications/read-all',{method:'PATCH'}).then(r=>r.json()).then(function(data){ if(data.success){ loadNotifications(currentPage); loadTopbarNotifications(); } });
+    }
+  }
+
+  function deleteNotif(id){
+    if(confirm('Delete this notification?')){
+      fetch(`http://127.0.0.1:5000/api/notifications/${id}`,{method:'DELETE'}).then(r=>r.json()).then(function(data){ if(data.success){ loadNotifications(currentPage); loadTopbarNotifications(); } });
+    }
+  }
+
+  document.getElementById('searchInput').addEventListener('keyup',function(e){ if(e.key==='Enter') loadNotifications(1); });
+  loadNotifications(1);
+</script>
+</body>
+</html>
